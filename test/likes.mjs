@@ -33,7 +33,7 @@ await context.route('https://api.github.com/**', async (r) => {
 });
 const page = await context.newPage();
 page.on('pageerror', (e) => bad.push(e.message));
-const open = async () => { await page.goto(`http://localhost:${port}/`); await page.waitForSelector('.card h1'); };
+const open = async () => { await page.goto(`http://localhost:${port}/classic.html`); await page.waitForSelector('.card h1'); };
 const type = async (code) => {
   await page.click('.tabs [data-act=today]');
   await page.click('[data-act=settings]');

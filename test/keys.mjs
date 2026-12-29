@@ -12,12 +12,12 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 820 
 const page = await context.newPage(), errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const FRAMED = `http://127.0.0.1:${port}/framed`;
-await context.route(FRAMED, (r) => r.fulfill({ contentType: 'text/html', body: `<body style="margin:0"><textarea id="chat"></textarea><iframe src="http://localhost:${port}/" allow="autoplay; microphone" style="border:0;width:100%;height:780px"></iframe>` }));
+await context.route(FRAMED, (r) => r.fulfill({ contentType: 'text/html', body: `<body style="margin:0"><textarea id="chat"></textarea><iframe src="http://localhost:${port}/classic.html" allow="autoplay; microphone" style="border:0;width:100%;height:780px"></iframe>` }));
 await context.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<body>YouTube' }));
 
 for (const framed of [false, true]) {
   const at = framed ? 'in a frame, ' : '';
-  await page.goto(framed ? FRAMED : `http://localhost:${port}/`);
+  await page.goto(framed ? FRAMED : `http://localhost:${port}/classic.html`);
   const f = framed ? await (await page.waitForSelector('iframe')).contentFrame() : page.mainFrame();
   const $ = (s) => f.locator(s), id = () => $('.card').getAttribute('data-id'), key = (k) => page.keyboard.press(k);
   const until = (name, fn, arg) => f.waitForFunction(fn, arg, { timeout: 8000 }).then(() => check(at + name, true), async () => check(at + name, false, await f.evaluate(() => document.activeElement?.outerHTML?.slice(0, 90))));
@@ -140,7 +140,7 @@ check('no errors', !errors.length, errors.join());
 const packs = await (await fetch(`http://localhost:${port}/packs/packs.json`)).json();
 for (const [name, width, height, touch] of [["mac", 1440, 820], ['framed', 1133, 610, true], ['landscape', 1133, 744, true], ['mini', 744, 1133, true], ['phone', 390, 690, true]]) {
   const c = await browser.newContext({ viewport: { width, height }, hasTouch: !!touch, isMobile: !!touch, serviceWorkers: 'block' }), p = await c.newPage();
-  await p.goto(`http://localhost:${port}/`);
+  await p.goto(`http://localhost:${port}/classic.html`);
   if (touch) check(`${name}: no key caps on a touch screen`, await p.waitForSelector('.choose').then(() => p.locator('.choose kbd').first().isHidden()));
   const look = async (where, title) => {
     if (!packs.find((x) => title.startsWith(x.title)).timed.length) return;

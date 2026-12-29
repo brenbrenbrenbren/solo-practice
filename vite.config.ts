@@ -17,7 +17,7 @@ const offline: Plugin = {
   apply: 'build',
   closeBundle() {
     const files = (readdirSync('dist', { recursive: true, withFileTypes: true }))
-      .filter((f) => f.isFile() && !/\.(txt|otf|woff|mp3)$|sw\.js$|^feed\.json$/.test(f.name))
+      .filter((f) => f.isFile() && (/piano$/.test(f.parentPath) || !/\.(txt|otf|woff|mp3)$|sw\.js$|^feed\.json$/.test(f.name)))
       .map((f) => relative('dist', join(f.parentPath, f.name)).replaceAll('\\', '/'))
       .sort();
     const hash = createHash('sha256');
@@ -31,6 +31,6 @@ const offline: Plugin = {
 
 export default defineConfig({
   base: './',
-  build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 2000 },
+  build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 2000, rollupOptions: { input: ['index.html', 'classic.html'] } },
   plugins: [dropUnusedWorkers, offline],
 });

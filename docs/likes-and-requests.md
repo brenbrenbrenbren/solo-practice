@@ -43,6 +43,25 @@ Read `like` and `pass` together with `played`. A pass after two seconds says les
 - `bends`, `double-stops`, `spacious`, `busy`, `high`, `low`, `slow`, `steady`, `minor`, `major`, `classic` (stock blues runs), `video`
 - `voice:electric`, and `style:` followed by a lick's id
 
+### Send a line to play
+
+Add `line` to a request and it appears in the app under My lines, "Made for you". `weights` can be `{}`.
+
+```json
+{ "text": "something for the bridge", "weights": {}, "at": 1798500000000, "line": {
+  "title": "For the bridge", "chords": "G D Em C,D", "key": "G", "beats": 4, "tempo": 76,
+  "wish": { "style": "sixths", "busy": 1, "where": "middle", "room": false, "acoustic": true },
+  "notes": [ { "at": 0, "d": 1, "spots": [ { "s": 3, "f": 4 }, { "s": 5, "f": 3 } ] } ]
+} }
+```
+
+- `chords`: a space starts a new bar, a comma puts two chords in one bar.
+- `beats` is 4 or 3. `wish`, `tempo` and `title` are optional. Styles: `mix`, `sixths`, `thirds`, `steel`, `melody`, `open`, `arpeggio`, `scale`, `skip`, `approach`. `busy` is 1 to 3, `where` is `low`, `middle` or `high`.
+- `notes` is optional. Without it the app writes the line, the same one every time for the same `seed` (a number). With it, exactly those notes are used. `at` and `d` are beats from the start of the line and how long; `s` is the string, 0 for low E to 5 for high E; `f` is the fret. A note may have `how` (`slide`, `hammer`, `pull`), `scoop` (frets), `bend` (semitones, on the first spot) and `ring`.
+- The line moves into whichever key the player is using.
+
+Keeping a line in the app writes a `like` to `swipes/` with its chords and notes.
+
 `routines/<id>.json` adds a practice routine:
 
 ```json

@@ -28,7 +28,7 @@ if (process.env.LINKED) await page.addInitScript(() => {
   }) };
 });
 if (!process.env.VIDEOS) await page.route('**/videos.json', (r) => r.fulfill({ json: [] }));
-await page.goto(`http://localhost:${process.env.PORT ?? 4179}/`);
+await page.goto(`http://localhost:${process.env.PORT ?? 4179}/classic.html`);
 await page.waitForSelector('.card h1');
 check('the app opens on a card', true);
 if (!process.env.LINKED) check('its tab is showing', await page.waitForSelector('.notes #tab svg', { timeout: 15000 }).then(() => true, () => false));

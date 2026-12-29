@@ -21,7 +21,7 @@ const check = (n, ok, seen = '') => { console.log(ok ? 'ok  ' : 'FAIL', n, seen)
 const choose = async (click, path) => { const [c] = await Promise.all([page.waitForEvent('filechooser'), page.click(click)]); await c.setFiles(path); };
 const toast = () => page.locator('#toast').innerText();
 
-await page.goto('http://localhost:4180/');
+await page.goto('http://localhost:4180/classic.html');
 await page.click('.tabs [data-act=today]');
 await page.waitForSelector('.go');
 await choose('.lists [data-act=add-song]', 'public/packs/up-top/lead.mp3');

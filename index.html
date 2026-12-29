@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Solo practice</title>
-<meta name="claude:search" content="A guitar practice app. Swipe through licks played on one clean electric guitar, keep the ones you like, then loop, slow down, learn by ear, check the tab and move up in tempo with clean reps. Also runs practice routines and opens your own recordings. Flat colour cards like record sleeves, each picturing its own notes above a white tab strip, laid out for an iPad mini.">
+<meta name="claude:search" content="Writes guitar parts over the chords of any song. Type the chords, get a line in sixths, thirds, steel bends or melody as guitar tab, change any bar or note, move the key, slow it down, loop it and take turns with the band.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,10 +12,9 @@
 <link rel="apple-touch-icon" href="./icon.png">
 </head>
 <body>
-<div id="run" hidden></div>
-<main id="app"><p class="boot">Opening your licks…</p></main>
+<main id="app"></main>
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="dialog"></dialog>
-<script type="module" src="./src/main.ts"></script>
+<script type="module" src="./src/play/main.ts"></script>
 </body>
 </html>

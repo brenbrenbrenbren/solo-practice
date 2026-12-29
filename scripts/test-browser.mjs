@@ -1,7 +1,7 @@
 // Runs every browser check against the built app, one after another, and stops at nothing: npm run test:browser
 import { spawnSync } from 'node:child_process';
 
-const runs = [['keys'], ['discover'], ['walkthrough'], ['walkthrough', { LINKED: '1' }], ['imports'], ['likes']];
+const runs = [['song'], ['keys'], ['discover'], ['walkthrough'], ['walkthrough', { LINKED: '1' }], ['imports'], ['likes']];
 const failed = [];
 for (const [name, env] of runs) {
   const label = env ? `${name} (${Object.keys(env)})` : name;

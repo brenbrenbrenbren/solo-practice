@@ -15,7 +15,7 @@ await Promise.all(Object.entries(SIZES).map(async ([name, [width, height]]) => {
   page.on('pageerror', (e) => errors.push(e.message));
   // YouTube cannot be reached from here, so a stand-in shows where its player goes.
   await page.route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<body style="background:#333;color:#fff;font:20px sans-serif">player<script>addEventListener("message",()=>parent.postMessage(JSON.stringify({info:{currentTime:83.4}}),"*"))</script>' }));
-  await page.goto(`http://localhost:${port}/`);
+  await page.goto(`http://localhost:${port}/classic.html`);
   await page.waitForSelector('#card');
   const card = () => page.locator('.card').getAttribute('data-id');
   const fits = async (what) => check(`${name}: ${what} fits`, await page.evaluate(() => {

@@ -19,6 +19,8 @@ export interface Request {
   weights: Weights;
   at: number;
   off?: boolean;
+  /** A line to play, written by whoever answered the request. docs/likes-and-requests.md has the format. */
+  line?: Record<string, unknown>;
 }
 
 export type Step =
@@ -67,7 +69,7 @@ const num = (v: unknown, low: number, high: number, or: number) => (typeof v ===
 function toRequest(id: string, d: Record<string, unknown>): Request | null {
   const weights: Weights = {};
   for (const [k, v] of Object.entries((d.weights as object) ?? {})) if (typeof v === 'number') weights[k] = num(v, -2, 2, 0);
-  return text(d.text) ? { id, text: text(d.text), weights, at: num(d.at, 0, 1e14, 0), off: d.off === true } : null;
+  return text(d.text) ? { id, text: text(d.text), weights, at: num(d.at, 0, 1e14, 0), off: d.off === true, ...(d.line && typeof d.line === 'object' ? { line: d.line as Record<string, unknown> } : {}) } : null;
 }
 
 function toRoutine(id: string, d: Record<string, unknown>): Routine | null {

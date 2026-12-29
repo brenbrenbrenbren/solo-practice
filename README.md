@@ -1,6 +1,8 @@
 # Solo practice
 
-A personal practice app for learning guitar licks. It opens on a card with a real recording and its tab. Swipe right to keep it, left to pass, up for later. Practice loops a lick, slows it down, lets you find it by ear and raises the tempo as you earn it.
+A personal practice app for guitar. Type a song's chords and it writes something good to play over them, as tab: sixths, thirds, pedal steel moves, melodies, ringing chords, and finger practice (arpeggios, scales, string skips, approach notes). Everything can be changed: the key, on a roller; the tempo; how busy it is; any bar; any note. A recorded piano plays the band and the line. Guided practice follows how cleanly you play.
+
+`classic.html` is the earlier app, for practising recordings, with swiping, routines and videos.
 
 It is an ordinary web app (TypeScript, Vite) with no server. It is laid out for an iPad mini first, and works on iPhone and Mac.
 
@@ -26,7 +28,8 @@ Only for changing licks: `npm run licks` turns `licks/` into the sound and tab t
 | Folder | What it holds |
 |---|---|
 | `licks/` | The licks, as plain files. [How to add one](docs/adding-a-lick.md) |
-| `src/` | The app |
+| `src/play/` | The app |
+| `src/` | The earlier app at `classic.html`, and what the two share (`core/theory.ts`, `sync.ts`, `github.ts`, `sw.js`) |
 | `public/` | Files served as they are: `packs/` is made from `licks/`, `videos.json` lists videos, `feed.json` holds requests and routines for anyone without linked likes |
 | `test/` | Unit tests (`*.test.ts`) and browser checks (`*.mjs`) |
 | `tools/licks/` | Makes `public/packs` from `licks/` |
@@ -36,6 +39,7 @@ Only for changing licks: `npm run licks` turns `licks/` into the sound and tab t
 
 ## Credits
 
+- Piano: [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) by Alexander Holm (CC BY 3.0), shortened and compressed.
 - Guitar: [GuitarJam](https://huggingface.co/datasets/Julian-br/GuitarJam) by Julian-br, one player improvising on a Fender Stratocaster (CC0 1.0), played back through a captured tube amplifier and a measured cabinet.
 - Tab drawing: [alphaTab](https://alphatab.net) (MPL 2.0) with the Bravura music font (SIL Open Font License).
 - Type: Familjen Grotesk and Libre Caslon Condensed (SIL Open Font License).
