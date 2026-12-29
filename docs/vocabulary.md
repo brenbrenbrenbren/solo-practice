@@ -11,6 +11,8 @@ These are general techniques, not anyone's licks. Each bar of melody is built fr
 | `threes` | Three-note groups across an even beat |
 | `leap` | A wide leap, then steps back |
 | `fall` | A walk down with one extra half step, only from 6 to 5, 2 to 1, 1 to 7 on a dominant, or 4 to 3 on a minor chord |
+| `stairs` | A step down, then a drop of a third or more, and again from there |
+| `pairs` | Two neighbouring notes, then the next pair a skip higher |
 | `shadow` | The note, the fret below, and back |
 
 Lines enter the next bar from a step away, from a fret below, or around the note from both sides. Some landings arrive late, from the note above.
@@ -28,3 +30,4 @@ The app drafts each tune up to 24 times and keeps the one with the fewest of the
 - [Amazing Phrasing](https://guitarplayer.com/lessons/amazing-phrasing-10-ways-to-improve-your-solos) (Guitar Player) covers displaced figures, odd groups over an even beat, triads laid over a chord, wide intervals, sequences and rests.
 - `pedal`, `leap` and `shadow` are ordinary technique on violin and piano, added from general knowledge rather than a source above.
 - Barry Harris's [extra half steps](https://www.jazzeducationabroad.org/wp-content/uploads/2020/11/Improvisation-Barry-Harris-Extra-Half-Steps-1.pdf) are behind `fall`, and [research on melody](https://shanahdt.github.io/mus-345-445/emp_methods_workshop/regression_in_music.html) is behind the rule about leaps.
+- `stairs` and `pairs` are habits measured in Mark Knopfler's playing: he climbs in slurred pairs and skips, and falls by a step and a drop. Only the shape of the movement is used, not his notes.

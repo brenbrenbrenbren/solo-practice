@@ -68,7 +68,7 @@ const LANDINGS: Record<number, number[][]> = { 1: [[0], [0, 1]], 2: [[0, 0.5, 1]
  * What a bar of melody is built from. These are the groupings that turn up across fine improvisers on any instrument, and the reason
  * a line doesn't sound like a scale being run: docs/vocabulary.md says where each comes from.
  */
-export type Idea = 'turn' | 'four' | 'triad' | 'pedal' | 'threes' | 'leap' | 'shadow' | 'fall';
+export type Idea = 'turn' | 'four' | 'triad' | 'pedal' | 'threes' | 'leap' | 'shadow' | 'fall' | 'stairs' | 'pairs';
 export const IDEAS: Record<Idea, string> = {
   turn: 'A short turn around one note, said again from a new place.',
   four: 'Root, second, third and fifth, out of order, so it never sounds like a scale.',
@@ -77,6 +77,8 @@ export const IDEAS: Record<Idea, string> = {
   threes: 'Groups of three across the beat, so the accent keeps moving.',
   leap: 'A wide leap, then steps back the other way.',
   fall: 'A long walk down with one extra fret slipped in.',
+  stairs: 'A step down, then a drop, and again from there.',
+  pairs: 'Pairs of neighbours that climb, each pair a skip above the last.',
   shadow: 'The note, the fret just below, and back, before the line opens out.',
 };
 const TURNS = [[0, 1, -1, 0, 2, 1, 0], [0, -1, 1, 0, -2, 0, 1], [0, 2, 1, -1, 0, 1, 0], [0, 0, 1, -1, 0, 2, 1]];
@@ -85,7 +87,7 @@ const BROKEN = [[0, 2, 1, 3, 2, 1, 0, 1], [0, -1, 1, 0, 2, 1, 3, 2], [0, 1, -1, 
 /** The bar's notes from its first, `n` of them. */
 function idea(kind: Idea, start: number, n: number, c: Chord, scale: number[], r: Random): number[] {
   // Players climb in short leaps and come down in long steps, so the two aren't mirrors.
-  const way = r() < { turn: 0.4, four: 0.75, triad: 0.75, pedal: 0.35, threes: 0.15, leap: 0.8, shadow: 0.5, fall: 0 }[kind] ? 1 : -1, all = [...Array(n).keys()], root = mod12(c.root);
+  const way = r() < { turn: 0.4, four: 0.75, triad: 0.75, pedal: 0.35, threes: 0.15, leap: 0.8, shadow: 0.5, fall: 0, stairs: 0, pairs: 1 }[kind] ? 1 : -1, all = [...Array(n).keys()], root = mod12(c.root);
   const along = (set: number[], order: number[]) => {
     const rungs = [...Array(110).keys()].map((k) => k + 10).filter((p) => p === start || set.includes(mod12(p))), home = rungs.indexOf(start);
     return all.map((k) => rungs[home + way * order[k % order.length]]);
@@ -102,6 +104,7 @@ function idea(kind: Idea, start: number, n: number, c: Chord, scale: number[], r
     }
     return out;
   }
+  if (kind === 'stairs' || kind === 'pairs') { const order = pick(r, kind === 'stairs' ? [[0, 1, 3, 4, 6, 5, 4], [0, 1, 4, 3, 4, 6, 5]] : [[0, 1, 3, 4, 6, 5, 4], [0, 1, 2, 3, 5, 4, 2]]); return all.map((k) => step(start, way * order[k % 7], scale)); }
   if (kind === 'pedal') { const still = step(start, way * 4, scale), go = r() < 0.6 ? way : -way; return all.map((k) => (k % 2 ? still : step(start, (go * k) / 2, scale))); }
   if (kind === 'threes') { const cell = pick(r, [[0, 2, 1], [0, -2, -1], [0, 1, -1]]); return all.map((k) => step(start, way * (cell[k % 3] - Math.floor(k / 3)), scale)); }
   if (kind === 'leap') { const far = pick(r, [4, 5, 5, 7]); return all.map((k) => (k ? step(start, way * (far - [0, 1, 2, 1, 3, 2, 4, 3][(k - 1) % 8]), scale) : start)); }
@@ -110,7 +113,7 @@ function idea(kind: Idea, start: number, n: number, c: Chord, scale: number[], r
   return all.map((k) => step(start, way * turn[k % turn.length], scale));
 }
 /** Ideas that need a few notes to be heard. */
-const LONG: Idea[] = ['four', 'triad', 'pedal', 'threes', 'leap', 'shadow', 'turn', 'fall'], SHORT: Idea[] = ['leap', 'triad', 'turn', 'four'];
+const LONG: Idea[] = ['four', 'triad', 'pedal', 'threes', 'leap', 'shadow', 'turn', 'fall', 'stairs', 'pairs'], SHORT: Idea[] = ['leap', 'triad', 'turn', 'four'];
 /** How high each bar of a phrase sits. One of them is the top of the hill. */
 const HILLS = [[0, 2, 5, -1], [4, 2, 0, -2], [-3, 0, 4, 1], [2, 5, 1, 0]];
 
@@ -245,7 +248,7 @@ function solve(all: Onset[], key: Key): Shape[] {
   all.forEach((o, i) => {
     const tones = chordTones(o.span.chord), from = i ? rows[i - 1] : null, time = i ? o.at - all[i - 1].at : 0;
     const shapes = o.shapes.length ? o.shapes : shapesFor(o, key);
-    let row = shapes.map((x) => ({ x, own: fit(x, o, tones) })).sort((a, b) => a.own - b.own).slice(0, 110).map(({ x, own }) => {
+    let row = shapes.map((x) => ({ x, own: fit(x, o, tones) })).sort((a, b) => a.own - b.own).slice(0, 80).map(({ x, own }) => {
       if (!from) return { x, c: own + (x.near && all.length === 1 ? 1e6 : 0), from: -1 };
       let c = Infinity, k = 0;
       // After a rest the hand has time, and the ear starts again.
@@ -255,7 +258,7 @@ function solve(all: Onset[], key: Key): Shape[] {
     });
     const last = i === all.length - 1 || all[i + 1].at > o.at + o.d + 0.01;
     if (last) row = row.filter((s) => !s.x.near);
-    rows.push(row.sort((a, b) => a.c - b.c).slice(0, 90));
+    rows.push(row.sort((a, b) => a.c - b.c).slice(0, 60));
   });
   const out: Shape[] = [];
   let k = 0;
