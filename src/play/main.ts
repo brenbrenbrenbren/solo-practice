@@ -4,7 +4,7 @@ import '@fontsource/familjen-grotesk/latin-600.css';
 import '@fontsource/familjen-grotesk/latin-700.css';
 import '@fontsource/libre-caslon-condensed/latin-600.css';
 import './play.css';
-import { keyName, noteName, parseKey, transposeChord, transposeKey, type Chord, type Key } from '../core/theory';
+import { chordName, keyName, nashville, noteName, parseKey, transposeChord, transposeKey, type Chord, type Key } from '../core/theory';
 import * as sync from '../sync';
 import { guessKey, mod12, pitch, readChords, role, spanAt, spans, writeChords, type Note } from './music';
 import { Sheet } from './sheet';
@@ -63,6 +63,7 @@ function start(i: number): Line {
 let line: Line = null!;
 let kept: Kept[] = read<Kept[]>('kept', []);
 let gifts: Kept[] = [];
+let seen: string[] = read<string[]>('seen', []);
 let past: string[] = [];
 let bar: number | null = null, note: Note | null = null;
 let loop: [number, number] | null = null;
@@ -79,40 +80,46 @@ const plan = (): sound.Plan => ({ notes: notes(), spans: allSpans(), beats: line
 
 const ICON = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.500 15.400 12 20 12 20z"/></svg>',
   stop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg>',
 };
 $('#app').innerHTML = `
 <header class="song">
-  <div class="top"><label class="ideas"><span class="hide">Start from a song</span><select id="ideas"><option value="">Song ideas</option>${IDEAS.map(([t], i) => `<option value="${i}">${esc(t)}</option>`).join('')}</select></label>
-    <span class="grow"></span><button class="session" data-do="session" id="session"></button><button data-do="shelf" id="shelf"></button><button data-do="more" aria-label="More">More</button></div>
-  <form id="chords-form"><label for="chords">Chords</label><input id="chords" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></form>
-  <div class="set">
-    <div class="roller"><div class="reel" id="key" role="slider" tabindex="0" aria-label="Key" aria-valuemin="0" aria-valuemax="11"></div></div>
-    <div class="step" role="group" aria-label="Tempo"><button data-do="tempo" data-by="-4" aria-label="Slower song">−</button><output id="tempo"></output><button data-do="tempo" data-by="4" aria-label="Faster song">+</button></div>
-    <div class="step" role="group" aria-label="Beats in a bar"><button data-do="beats" id="beats"></button></div>
-  </div>
+  <form id="chords-form"><label class="hide" for="chords">Your song’s chords</label><input id="chords" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></form>
+  <div class="roller"><div class="reel" id="key" role="slider" tabindex="0" aria-label="Key" aria-valuemin="0" aria-valuemax="11"></div></div>
+  <button class="menu" id="menu-button" data-do="menu" aria-label="Menu"></button>
 </header>
-<nav class="wish">
-  <div class="chips" role="group" aria-label="What to play">${STYLES.map(([s, t], i) => `${i === 6 ? '<i>Fingers</i>' : ''}<button data-do="style" data-v="${s}">${t}</button>`).join('')}</div>
-  <div class="dials">
-    <div class="seg" role="group" aria-label="How busy">${['Sparse', 'Medium', 'Busy'].map((t, i) => `<button data-do="busy" data-v="${i + 1}">${t}</button>`).join('')}</div>
-    <div class="seg" role="group" aria-label="Where on the neck">${['Low', 'Middle', 'High'].map((t) => `<button data-do="where" data-v="${t.toLowerCase()}">${t}</button>`).join('')}</div>
-    <button class="flip" data-do="room" id="room">Leave room for a singer</button>
-    <button class="flip" data-do="acoustic" id="acoustic">Acoustic</button>
-  </div>
-</nav>
 <section class="paper"><div id="sheet"></div></section>
-<aside class="tools" id="tools" aria-live="polite"></aside>
+<aside class="tools" id="tools" aria-live="polite" hidden></aside>
 <footer class="deck">
   <button class="go" data-do="play" id="go" aria-label="Play"></button>
   <div class="step" role="group" aria-label="Practice speed"><button data-do="speed" data-by="-5" aria-label="Slow down">−</button><output id="speed"></output><button data-do="speed" data-by="5" aria-label="Speed up">+</button></div>
-  <button class="flip" data-do="climb" id="climb">Climb</button>
-  <div class="seg" role="group" aria-label="Who plays"><button data-do="mode" data-v="both">Line</button><button data-do="mode" data-v="turns">Take turns</button><button data-do="mode" data-v="band">Just the band</button></div>
   <span class="grow"></span>
-  <button data-do="undo" id="undo">Undo</button>
-  <button class="keep" data-do="keep" id="keep">Keep</button>
+  <button class="keep" data-do="keep" id="keep"></button>
   <button class="new" data-do="new">New line</button>
 </footer>`;
+const seg = (label: string, act: string, all: [string, string][]) => `<div class="seg" role="group" aria-label="${label}">${all.map(([v, t]) => `<button data-do="${act}" data-v="${v}">${t}</button>`).join('')}</div>`;
+const menu = $<HTMLDialogElement>('#menu');
+menu.innerHTML = `<div class="head"><button class="big" data-do="session">Practice</button><button class="big" data-do="shelf" id="shelf"></button><button class="quiet" data-do="shut">Done</button></div>
+  <h3>Write me</h3>
+  <div class="chips" role="group" aria-label="What to play">${STYLES.map(([s, t], i) => `${i === 6 ? '</div><h3>For my fingers</h3><div class="chips" role="group" aria-label="For my fingers">' : ''}<button data-do="style" data-v="${s}">${t}</button>`).join('')}</div>
+  <h3>How</h3>
+  <div class="rows">${seg('How many notes', 'busy', [['1', 'Few notes'], ['2', 'Some'], ['3', 'Many']])}${seg('Where on the neck', 'where', [['low', 'Low'], ['middle', 'Middle'], ['high', 'High']])}
+  <button class="flip" data-do="acoustic" id="acoustic">Acoustic, no bends</button><button class="flip" data-do="room" id="room">Leave room for a singer</button></div>
+  <h3>Hear</h3>
+  <div class="rows">${seg('What to hear', 'mode', [['both', 'Line and band'], ['line', 'Line'], ['band', 'Band']])}${seg('How the band plays', 'feel', [['gentle', 'Gentle'], ['held', 'Held'], ['steady', 'Steady']])}
+  <button class="flip" data-do="climb" id="climb">Speed up as it repeats</button></div>
+  <h3>Song</h3>
+  <div class="rows"><div class="step" role="group" aria-label="Tempo"><button data-do="tempo" data-by="-4" aria-label="Slower song">−</button><output id="tempo"></output><button data-do="tempo" data-by="4" aria-label="Faster song">+</button></div><button data-do="beats" id="beats" aria-label="Beats in a bar"></button>
+  <select id="ideas" aria-label="Start from a song"><option value="">Start from a song</option>${IDEAS.map(([t], i) => `<option value="${i}">${esc(t)}</option>`).join('')}</select><button data-do="undo" id="undo">Undo</button></div>
+  <details><summary>Help</summary>
+    <p>Type chords with a space between bars: <b>G D Em C</b>. A comma puts two in one bar: <b>C,D</b>. Numbers work too: <b>1 5 6m 4</b>.</p>
+    <p>Tap a bar or a note to change it. Swipe the tab left for a new line, right to go back.</p>
+    <p><kbd>Space</kbd> play, <kbd>N</kbd> new line, <kbd>B</kbd> new bar, <kbd>K</kbd> keep, <kbd>Z</kbd> undo, <kbd>−</kbd> <kbd>+</kbd> key, <kbd>L</kbd> loop, <kbd>M</kbd> menu, <kbd>P</kbd> practice, <kbd>C</kbd> clean, <kbd>X</kbd> missed, <kbd>T</kbd> what to hear, <kbd>←</kbd> <kbd>→</kbd> next note, <kbd>↑</kbd> <kbd>↓</kbd> change the note, or the speed.</p>
+    ${framed ? '' : '<p><a href="./classic.html">Practise your own recordings, routines and videos</a></p>'}
+    <p class="soft">Guitar: <a href="https://github.com/facebookincubator/Meta-open-sound" target="_blank" rel="noopener">Meta Steel Guitar</a>, CC0.</p>
+  </details>`;
 
 const sheet = new Sheet($('#sheet'), {
   bar: (i) => { note = null; bar = bar === i ? null : i; paint(); },
@@ -152,7 +159,7 @@ reel.addEventListener('click', (e) => { if (dragged) e.stopPropagation(); });
 reel.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (by) { e.preventDefault(); e.stopPropagation(); moveKey(by); } });
 addEventListener('resize', () => rollTo(line.key));
 
-const silent = () => toast('The piano didn’t load. Check your connection and try again.');
+const silent = () => toast('The guitar didn’t load. Check your connection and try again.');
 
 const press = (q: string, on: (v: string) => boolean) => document.querySelectorAll<HTMLElement>(q).forEach((b) => b.setAttribute('aria-pressed', String(on(b.dataset.v ?? ''))));
 function paint() {
@@ -163,6 +170,10 @@ function paint() {
   $('#tempo').textContent = String(line.tempo);
   $('#beats').textContent = `${line.beats}/4`;
   $('#speed').textContent = `${speed}%`;
+  $('#menu-button').innerHTML = session ? 'End' : ICON.menu;
+  $('#menu-button').setAttribute('aria-label', session ? 'End practice' : gifts.some((g) => !seen.includes(g.id)) ? 'Menu, a new line is waiting' : 'Menu');
+  $('#menu-button').classList.toggle('news', !session && gifts.some((g) => !seen.includes(g.id)));
+  press('[data-do=feel]', (v) => v === feel);
   $('#shelf').textContent = `My lines${kept.length + gifts.length ? ` ${kept.length + gifts.length}` : ''}`;
   press('[data-do=style]', (v) => v === line.wish.style);
   press('[data-do=busy]', (v) => +v === line.wish.busy);
@@ -171,10 +182,11 @@ function paint() {
   press('#room', () => line.wish.room);
   press('#acoustic', () => !!line.wish.acoustic);
   press('#climb', () => climbing);
-  $('#session').textContent = session ? 'End practice' : 'Practice';
   document.body.classList.toggle('session', !!session);
   $<HTMLButtonElement>('#undo').disabled = !past.length;
-  $('#keep').textContent = isKept() ? 'Kept' : 'Keep';
+  $('#keep').innerHTML = ICON.heart;
+  $('#keep').setAttribute('aria-label', isKept() ? 'Kept in My lines' : 'Keep this line');
+  $('#keep').setAttribute('aria-pressed', String(isKept()));
   sheet.set({ bars: line.bars, spans: allSpans(), key: line.key, beats: line.beats, bar, note, loop });
   tools();
   playButton();
@@ -189,16 +201,17 @@ function playButton() {
 
 function tools() {
   const t = $('#tools');
+  t.hidden = !session && !note && bar === null && !loop;
   if (session && !note && bar === null) { t.innerHTML = sessionTools(); return; }
   if (note && bar !== null) {
     const c = spanAt(allSpans(), note.at).chord;
     const names = note.spots.map((p, i) => { const q = pitch(p) + (i === 0 ? note!.bend ?? 0 : 0); return `<strong>${noteName(q, line.key)}</strong> ${role(q, c)}`; }).join(', ');
-    t.innerHTML = `<p>${names}</p><div>${[['down', 'Lower'], ['up', 'Higher'], ['left', 'Lower string'], ['right', 'Higher string'], ...(line.wish.acoustic && !note.bend ? [] : [['bend', note.bend ? 'No bend' : 'Bend up']]), ['longer', 'Longer'], ['shorter', 'Shorter'], ['drop', 'Remove']].map(([a, l]) => `<button data-do="edit" data-v="${a}">${l}</button>`).join('')}</div>`;
+    t.innerHTML = `<p>${names}</p><div>${[['down', 'Lower'], ['up', 'Higher'], ['left', 'String down'], ['right', 'String up'], ...(line.wish.acoustic && !note.bend ? [] : [['bend', note.bend ? 'No bend' : 'Bend up']]), ['longer', 'Longer'], ['shorter', 'Shorter'], ['drop', 'Remove']].map(([a, l]) => `<button data-do="edit" data-v="${a}">${l}</button>`).join('')}</div>`;
   } else if (bar !== null) {
-    const b = line.bars[bar], whole = loop && loop[0] <= bar && loop[1] > bar;
-    t.innerHTML = `<p><strong>Bar ${bar + 1}.</strong> ${b.style && b.notes.length ? TEACH[b.style] : b.notes.length ? '' : 'Left empty.'}</p><div><button data-do="rebar">New bar</button>${STYLES.slice(1, 6).map(([s, l]) => `<button class="quiet" data-do="restyle" data-v="${s}">${l}</button>`).join('')}<button data-do="loop">${whole ? 'Stop looping' : loop ? 'Loop to here' : 'Loop it'}</button><button data-do="lock">${b.kept ? 'Let it change' : 'Hold this bar'}</button><button data-do="clear">Clear</button></div>`;
-  } else {
-    t.innerHTML = `<p class="soft">${loop ? `Looping ${loop[1] - loop[0] === 1 ? `bar ${loop[0] + 1}` : `bars ${loop[0] + 1} to ${loop[1]}`}. ` : ''}Tap a bar to rewrite or loop it. Tap a note to change it.</p>${loop ? '<div><button data-do="unloop">Play it all</button></div>' : ''}`;
+    const b = line.bars[bar], whole = loop && loop[0] <= bar && loop[1] > bar, chord = line.chords[bar].map((c) => `<strong>${chordName(c, line.key)}</strong> is the ${nashville(c, line.key)}`).join(', ');
+    t.innerHTML = `<p>${chord}</p><div><button data-do="rebar">New bar</button><button data-do="loop">${whole ? 'Stop looping' : loop ? 'Loop to here' : 'Loop'}</button><button data-do="lock">${b.kept ? 'Let it change' : 'Hold'}</button><select id="restyle" aria-label="Play this bar as"><option value="">Play it as</option>${STYLES.slice(1).map(([s, l]) => `<option value="${s}">${l}</option>`).join('')}</select><button data-do="clear">Clear</button></div>`;
+  } else if (loop) {
+    t.innerHTML = `<p class="soft">Looping ${loop[1] - loop[0] === 1 ? `bar ${loop[0] + 1}` : `bars ${loop[0] + 1} to ${loop[1]}`}</p><div><button data-do="unloop">Play it all</button></div>`;
   }
 }
 
@@ -224,7 +237,7 @@ function settle() {
   if (bar !== null && bar >= line.chords.length) bar = null;
   if (note && !notes().includes(note)) note = null;
   if (loop && loop[1] > line.chords.length) loop = null;
-  if (sound.isPlaying()) sound.change(plan());
+  if (sound.isPlaying()) void sound.change(plan()).catch(silent);
   paint();
 }
 const rewrite = (only?: number[], wish = line.wish) => { line.bars = write(song(), wish, line.bars, only); };
@@ -299,20 +312,14 @@ function keep() {
 }
 const dialog = $<HTMLDialogElement>('#dialog');
 function shelf() {
+  menu.close();
+  seen = gifts.map((g) => g.id);
+  save('seen', seen);
+  paint();
   const row = (k: Kept) => `<li><button data-do="open" data-id="${esc(k.id)}"><strong>${esc(k.title)}</strong><span>${esc(k.from ?? `${keyName(k.line.key)}, ${k.line.chords.length} bars, ${STYLES.find(([s]) => s === k.line.wish.style)![1].toLowerCase()}`)}</span></button>${k.from ? '' : `<button class="quiet" data-do="forget" data-id="${esc(k.id)}" aria-label="Remove ${esc(k.title)}">Remove</button>`}</li>`;
-  dialog.innerHTML = `<div class="head"><h2>My lines</h2><button data-do="close">Done</button></div>${gifts.length ? `<h3>Made for you</h3><ul>${gifts.map(row).join('')}</ul>` : ''}${kept.length ? `${gifts.length ? '<h3>Kept</h3>' : ''}<ul>${kept.map(row).join('')}</ul>` : gifts.length ? '' : '<p>Press Keep on a line you like, and it waits for you here.</p>'}`;
+  dialog.innerHTML = `<div class="head"><h2>My lines</h2><button data-do="close">Done</button></div>${gifts.length ? `<h3>Made for you</h3><ul>${gifts.map(row).join('')}</ul>` : ''}${kept.length ? `${gifts.length ? '<h3>Kept</h3>' : ''}<ul>${kept.map(row).join('')}</ul>` : gifts.length ? '' : '<p>Tap the heart on a line you like, and it waits for you here.</p>'}`;
   if (!dialog.open) dialog.showModal();
 }
-function more() {
-  dialog.innerHTML = `<div class="head"><h2>More</h2><button data-do="close">Done</button></div>
-    <h3>How the band plays</h3><div class="seg">${(['gentle', 'held', 'steady'] as const).map((f) => `<button data-do="feel" data-v="${f}" aria-pressed="${f === feel}">${{ gentle: 'Gentle', held: 'Held chords', steady: 'Steady' }[f]}</button>`).join('')}</div>
-    <h3>Typing chords</h3><p>Leave a space between bars: <b>G D Em C</b>. A comma puts two chords in one bar: <b>C,D</b>. Numbers work too: <b>1 5 6m 4</b>.</p>
-    <h3>On a keyboard</h3><p><kbd>Space</kbd> play, <kbd>N</kbd> new line, <kbd>B</kbd> new bar, <kbd>K</kbd> keep, <kbd>Z</kbd> undo, <kbd>−</kbd> <kbd>+</kbd> key, <kbd>L</kbd> loop, <kbd>P</kbd> practice, <kbd>C</kbd> clean, <kbd>X</kbd> missed, <kbd>T</kbd> who plays, <kbd>←</kbd> <kbd>→</kbd> next note, <kbd>↑</kbd> <kbd>↓</kbd> change the note, or the speed when none is chosen.</p>
-    ${framed ? '' : '<p><a href="./classic.html">Practise your own recordings, routines and videos</a></p>'}
-    <p class="soft">Piano: Salamander Grand Piano by Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>, shortened.</p>`;
-  if (!dialog.open) dialog.showModal();
-}
-
 /* ---------- Guided practice ---------- */
 
 /** How fast each kind of playing is clean, as a percentage of the song's tempo, and when it was last practised. */
@@ -329,8 +336,8 @@ function plan5(): Step[] {
   const [one, two] = due(DRILLS), [shape, other] = due(['sixths', 'thirds', 'steel', 'open']);
   return [
     { style: one, busy: 2, mode: 'both', why: 'Warm up slowly.' }, { style: shape, busy: 2, mode: 'both', why: 'Two notes at once.' },
-    { style: two, busy: paceOf(two) > 90 ? 3 : 2, mode: 'both', why: 'Fingers again, a new way.' }, { style: other, busy: 2, mode: 'turns', why: 'Hear it once, then you play it.' },
-    { style: 'melody', busy: 2, mode: 'turns', why: 'Finish with music. Copy the line, then change it your way.' },
+    { style: two, busy: paceOf(two) > 90 ? 3 : 2, mode: 'both', why: 'Fingers again, a new way.' }, { style: other, busy: 2, mode: 'both', why: 'A new shape.' },
+    { style: 'melody', busy: 2, mode: 'both', why: 'Finish with music.' },
   ];
 }
 function step(): void {
@@ -345,7 +352,7 @@ function step(): void {
 }
 function sessionTools() {
   const s = session!, now = s.steps[s.i];
-  return `<p><strong>${s.i + 1} of ${s.steps.length}. ${now.why}</strong> ${TEACH[now.style]} <span class="soft">${s.clean ? `${s.clean} clean in a row.` : 'Three clean in a row moves you on.'}</span></p><div><button data-do="missed">Missed</button><button class="clean" data-do="clean">Clean</button><button class="quiet" data-do="skipstep">Skip</button></div>`;
+  return `<p><strong>${now.why}</strong> ${TEACH[now.style]} <span class="dots" aria-label="${s.i + 1} of ${s.steps.length}, ${s.clean} clean in a row">${s.steps.map((_, i) => `<i class="${i < s.i ? 'done' : i === s.i ? 'here' : ''}"></i>`).join('')}</span></p><div><button data-do="missed">Missed</button><button class="clean" data-do="clean">Clean</button><button class="quiet" data-do="skipstep">Skip</button></div>`;
 }
 function rate(clean: boolean) {
   const s = session;
@@ -376,6 +383,7 @@ function leave() {
   paint();
 }
 function begin() {
+  menu.close();
   if (session) return leave();
   halt();
   session = { steps: plan5(), i: 0, clean: 0, missed: 0, was: JSON.stringify(line), mode, speed };
@@ -391,15 +399,22 @@ function round(n: number): sound.Plan | null {
   if (climbing && speed < 100 && n % 2 === 0) { speed = Math.min(100, speed + 5); $('#speed').textContent = `${speed}%`; if (speed === 100) toast('Up to full speed.'); return plan(); }
   return null;
 }
+/** Once it has been played, the rest of the guitar is saved quietly for use without a connection. */
+let stowed = false;
+async function stow() {
+  if (stowed || framed || !navigator.serviceWorker?.controller) return;
+  stowed = true;
+  for (let f = 0; f <= 12; f++) for (let s = 0; s < 6; s++) for (const t of ['full', 'soft']) if (s || f !== 7) try { await fetch(new URL(`./guitar/s${s}-f${f}-${t}.mp3`, document.baseURI)); } catch { stowed = false; return; }
+}
 async function play() {
   if (sound.isPlaying()) { halt(); return paint(); }
   $('#go').classList.add('wait');
-  try { await sound.play(plan(), round, !loop && bar !== null ? bar * line.beats : undefined); since = Date.now(); } catch { silent(); }
+  try { await sound.play(plan(), round, !loop && bar !== null ? bar * line.beats : undefined); since = Date.now(); void stow(); } catch { silent(); }
   $('#go').classList.remove('wait');
   playButton();
 }
-const setSpeed = (to: number) => { speed = Math.max(30, Math.min(130, to)); if (sound.isPlaying()) sound.change(plan()); paint(); };
-function setLoop(to: [number, number] | null) { loop = to; if (sound.isPlaying()) sound.change(plan()); paint(); }
+const setSpeed = (to: number) => { speed = Math.max(30, Math.min(130, to)); if (sound.isPlaying()) void sound.change(plan()).catch(silent); paint(); };
+function setLoop(to: [number, number] | null) { loop = to; if (sound.isPlaying()) void sound.change(plan()).catch(silent); paint(); }
 
 const ACTS: Record<string, (el: HTMLElement) => void> = {
   play: () => void play(),
@@ -409,7 +424,9 @@ const ACTS: Record<string, (el: HTMLElement) => void> = {
     change(() => { const s = blank(line.bars.length); line.bars = line.bars.map((b, i) => (b.kept ? b : s[i])); rewrite(); });
     if (line.bars.every((b) => b.kept)) toast('Every bar is held. Tap one and let it change.');
   },
-  keep, shelf, more,
+  keep, shelf,
+  menu: () => { if (session) return leave(); if (menu.open) menu.close(); else menu.showModal(); },
+  shut: () => menu.close(),
   session: begin, clean: () => rate(true), missed: () => rate(false), skipstep: () => ahead(),
   undo: () => { const was = past.pop(); if (was) { line = JSON.parse(was); note = null; settle(); } },
   roll: (el) => { const by = way(line.key.tonic, +el.dataset.v!); if (by) moveKey(by); },
@@ -422,10 +439,10 @@ const ACTS: Record<string, (el: HTMLElement) => void> = {
   room: () => wish({ room: !line.wish.room }),
   speed: (el) => setSpeed(speed + +el.dataset.by!),
   climb: () => { climbing = !climbing; if (climbing) { toast('5% faster every second time round.'); if (speed > 95) return setSpeed(60); } paint(); },
-  mode: (el) => { mode = el.dataset.v as sound.Mode; if (sound.isPlaying()) sound.change(plan()); paint(); },
-  feel: (el) => { feel = el.dataset.v as sound.Feel; if (sound.isPlaying()) sound.change(plan()); more(); },
+  mode: (el) => { mode = el.dataset.v as sound.Mode; if (sound.isPlaying()) void sound.change(plan()).catch(silent); paint(); },
+  feel: (el) => { feel = el.dataset.v as sound.Feel; if (sound.isPlaying()) void sound.change(plan()).catch(silent); paint(); },
   rebar: () => { if (bar === null) return; const i = bar; change(() => { line.bars[i] = { seed: seed(), notes: [] }; rewrite([i], { ...line.wish, room: false }); }); },
-  restyle: (el) => { if (bar === null) return; const i = bar; change(() => { line.bars[i] = { seed: seed(), notes: [] }; rewrite([i], { ...line.wish, room: false, style: el.dataset.v as Style }); line.bars[i].kept = true; }); },
+  restyle: (el) => { if (bar === null) return; const i = bar; change(() => { line.bars[i] = { seed: seed(), notes: [] }; rewrite([i], { ...line.wish, room: false, style: (el as HTMLSelectElement).value as Style }); line.bars[i].kept = true; }); },
   lock: () => { if (bar !== null) { const i = bar; change(() => { line.bars[i].kept = !line.bars[i].kept; }); } },
   clear: () => { if (bar !== null) { const i = bar; change(() => { line.bars[i] = { ...line.bars[i], notes: [], kept: true }; }); } },
   loop: () => { if (bar === null) return; setLoop(loop && loop[0] <= bar && loop[1] > bar ? null : loop ? [Math.min(loop[0], bar), Math.max(loop[1], bar + 1)] : [bar, bar + 1]); },
@@ -439,36 +456,41 @@ document.addEventListener('click', (e) => {
   const el = (e.target as Element).closest<HTMLElement>('[data-do]');
   if (el) ACTS[el.dataset.do!]?.(el);
   else if (e.target === dialog) dialog.close();
+  else if (e.target === menu) menu.close();
   // A clicked button lets go of the keyboard, or Space would press it again.
-  if (e.detail && (document.activeElement instanceof HTMLButtonElement || document.activeElement === reel) && !dialog.open) (document.activeElement as HTMLElement).blur();
+  if (e.detail && (document.activeElement instanceof HTMLButtonElement || document.activeElement === reel) && !dialog.open && !menu.open) (document.activeElement as HTMLElement).blur();
 });
-$('#ideas').addEventListener('change', (e) => { const s = e.target as HTMLSelectElement; if (s.value) { leave(); halt(); change(() => { line = start(+s.value); bar = note = loop = null; }); } s.value = ''; s.blur(); });
+$('#ideas').addEventListener('change', (e) => { const s = e.target as HTMLSelectElement; if (s.value) { leave(); halt(); change(() => { line = start(+s.value); bar = note = loop = null; }); menu.close(); } s.value = ''; s.blur(); });
+$('#tools').addEventListener('change', (e) => { const s = e.target as HTMLSelectElement; if (s.id === 'restyle' && s.value) ACTS.restyle(s); });
 $('#chords-form').addEventListener('submit', (e) => { e.preventDefault(); $('#chords').blur(); });
 $('#chords').addEventListener('blur', (e) => takeChords((e.target as HTMLInputElement).value));
 
 document.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || dialog.open || /^(INPUT|SELECT)$/.test((document.activeElement ?? document.body).tagName)) return;
-  const k = e.key.toLowerCase(), modes: sound.Mode[] = ['both', 'turns', 'band'];
+  if (e.metaKey || e.ctrlKey || e.altKey || dialog.open || menu.open || /^(INPUT|SELECT)$/.test((document.activeElement ?? document.body).tagName)) return;
+  const k = e.key.toLowerCase(), modes: sound.Mode[] = ['both', 'line', 'band'];
   const hop = (by: number) => { const all = notes().sort((a, b) => a.at - b.at || a.spots[0].s - b.spots[0].s), i = note ? all.indexOf(note) + by : all.findIndex((n) => n.at >= (bar ?? 0) * line.beats); note = all[(i + all.length) % all.length] ?? null; if (note) { bar = Math.floor(note.at / line.beats + 1e-6); if (!sound.isPlaying()) void sound.hear(note).catch(silent); } paint(); };
   const act = ({
     ' ': () => void play(), n: () => ACTS.new($('#go')), b: () => { if (bar === null) toast('Tap a bar first.'); else ACTS.rebar($('#go')); }, k: keep, c: () => rate(true), x: () => rate(false), p: begin, z: () => ACTS.undo($('#go')),
     '-': () => moveKey(-1), _: () => moveKey(-1), '+': () => moveKey(1), '=': () => moveKey(1),
     l: () => { if (loop) setLoop(null); else if (bar !== null) setLoop([bar, bar + 1]); else toast('Tap a bar first.'); },
-    t: () => { mode = modes[(modes.indexOf(mode) + 1) % 3]; if (sound.isPlaying()) sound.change(plan()); paint(); },
+    t: () => { mode = modes[(modes.indexOf(mode) + 1) % 3]; toast({ both: 'Line and band', line: 'Just the line', band: 'Just the band' }[mode]); if (sound.isPlaying()) void sound.change(plan()).catch(silent); paint(); }, m: () => ACTS.menu($('#go')),
     arrowleft: () => hop(-1), arrowright: () => hop(1), arrowup: () => (note ? edit('up') : setSpeed(speed + 5)), arrowdown: () => (note ? edit('down') : setSpeed(speed - 5)),
-    backspace: () => edit('drop'), delete: () => edit('drop'), escape: () => { note = bar = null; paint(); }, '?': more,
+    backspace: () => edit('drop'), delete: () => edit('drop'), escape: () => { note = bar = null; paint(); }, '?': () => { menu.showModal(); menu.querySelector('details')!.open = true; },
   } as Record<string, () => void>)[k];
   if (!act || (k === ' ' && document.activeElement instanceof HTMLButtonElement)) return;
   e.preventDefault();
   act();
 });
 
-let turn = false;
-(function frame() {
-  requestAnimationFrame(frame);
-  sheet.move(sound.place());
-  if (sound.yourTurn() !== turn) { turn = !turn; document.body.classList.toggle('yours', turn); }
-})();
+(function frame() { requestAnimationFrame(frame); sheet.move(sound.place()); })();
+// A swipe across the tab turns to a new line, or back to the last one.
+let swipe: { x: number; y: number } | null = null;
+$('.paper').addEventListener('touchstart', (e) => { swipe = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+$('.paper').addEventListener('touchend', (e) => {
+  if (!swipe || session) return;
+  const x = e.changedTouches[0].clientX - swipe.x, y = e.changedTouches[0].clientY - swipe.y;
+  if (Math.abs(x) > 70 && Math.abs(y) < 45) ACTS[x < 0 ? 'new' : 'undo']($('#go'));
+}, { passive: true });
 document.addEventListener('visibilitychange', () => { if (document.hidden && sound.isPlaying()) { halt(); paint(); } });
 
 /* ---------- Lines sent by whoever helps ---------- */

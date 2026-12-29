@@ -17,7 +17,7 @@ const offline: Plugin = {
   apply: 'build',
   closeBundle() {
     const files = (readdirSync('dist', { recursive: true, withFileTypes: true }))
-      .filter((f) => f.isFile() && (/piano$/.test(f.parentPath) || !/\.(txt|otf|woff|mp3)$|sw\.js$|^feed\.json$/.test(f.name)))
+      .filter((f) => f.isFile() && !/\.(txt|otf|woff|mp3)$|sw\.js$|^feed\.json$/.test(f.name))
       .map((f) => relative('dist', join(f.parentPath, f.name)).replaceAll('\\', '/'))
       .sort();
     const hash = createHash('sha256');

@@ -1,73 +1,80 @@
 /**
- * The band and the line, played on a recorded grand piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0.
+ * The line and the band, played on a recorded steel-string acoustic: Meta Steel Guitar, CC0. tools/guitar/build.py makes the files.
  *
- * It plays whatever notes it is given, so any chord, key, tempo or edit is heard at once. It is a piano on purpose.
- * The guitar is the player's. A better guitar engine can replace `lead` later without touching anything else.
+ * Every string and fret has its own recording, so the tab is heard exactly as written and nothing is ever bent, stretched or moved
+ * to another pitch. As on a guitar, a new note stops the one before it on the same string, and only that one.
  */
-import { chordTones, mod12, pitch, type Note, type Span } from './music';
+import { chordTones, mod12, OPEN, pitch, type Note, type Span, type Spot } from './music';
 
-const NAMES = ['C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B'];
-const HAVE = Array.from({ length: 18 }, (_, i) => 36 + i * 3);
-
-let ctx: AudioContext | null = null, out: GainNode, room: GainNode, ready: Promise<void> | null = null;
-const samples = new Map<number, AudioBuffer>();
+type Touch = 'full' | 'soft';
+let ctx: AudioContext | null = null, out: AudioNode, sides: Record<'line' | 'band', AudioNode>;
+const loaded = new Map<string, AudioBuffer>(), coming = new Map<string, Promise<void>>(), starts = new Map<string, number>();
 
 function open() {
   if (ctx) return ctx;
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
   if (session) session.type = 'playback'; // plays even when the iPad is on silent
   ctx = new AudioContext({ latencyHint: 'interactive' });
-  const squeeze = new DynamicsCompressorNode(ctx, { threshold: -14, ratio: 3, attack: 0.005, release: 0.2 });
-  out = new GainNode(ctx, { gain: 0.9 });
-  out.connect(squeeze).connect(ctx.destination);
-  const tail = new AudioBuffer({ length: ctx.sampleRate * 1.6, numberOfChannels: 2, sampleRate: ctx.sampleRate });
-  for (let c = 0; c < 2; c++) { const x = tail.getChannelData(c); for (let i = 0, low = 0; i < x.length; i++) { low += ((Math.random() * 2 - 1) - low) * 0.35; x[i] = low * Math.exp((-5 * i) / x.length); } }
-  room = new GainNode(ctx, { gain: 0.1 });
-  room.connect(new ConvolverNode(ctx, { buffer: tail })).connect(squeeze);
+  // Only catches the rare peak. The picking must stay sharp.
+  const guard = new DynamicsCompressorNode(ctx, { threshold: -5, knee: 4, ratio: 12, attack: 0.002, release: 0.12 });
+  out = new GainNode(ctx, { gain: 1.9 });
+  out.connect(guard).connect(ctx.destination);
+  const at = (pan: number) => { const p = new StereoPannerNode(ctx!, { pan }); p.connect(out); return p; };
+  sides = { line: at(0.12), band: at(-0.45) };
   return ctx;
 }
-/** Loads the piano once. Call it from a tap, so the browser allows sound. */
-export function wake(): Promise<void> {
-  const c = open();
-  void c.resume();
-  return (ready ??= Promise.all(HAVE.map(async (p) => {
-    const r = await fetch(new URL(`./piano/${NAMES[p % 12]}${Math.floor(p / 12) - 1}.mp3`, document.baseURI));
-    if (!r.ok) throw new Error(`piano ${r.status}`);
-    const b = await c.decodeAudioData(await r.arrayBuffer()), x = b.getChannelData(0);
-    let i = 0; // decoders put different amounts of silence in front
-    while (i < x.length && Math.abs(x[i]) < 0.003) i++;
-    starts.set(p, Math.max(0, i / b.sampleRate - 0.002));
-    samples.set(p, b);
-  })).then(() => {}).catch((e) => { ready = null; throw e; }));
+/** Where this pitch was recorded: here, or on the next string if this fret is missing. */
+function recorded(p: Spot): Spot {
+  if (p.s === 0 && p.f === 7) return { s: 1, f: 2 };
+  let q = p;
+  while (q.f > 19 && q.s < 5) q = { s: q.s + 1, f: pitch(q) - OPEN[q.s + 1] };
+  return q.f > 19 ? { s: q.s, f: 19 } : q;
 }
-const starts = new Map<number, number>();
+const nameOf = (p: Spot, touch: Touch) => { const q = recorded(p); return `s${q.s}-f${q.f}-${touch}`; };
+function fetchOne(name: string): Promise<void> {
+  if (loaded.has(name)) return Promise.resolve();
+  let p = coming.get(name);
+  if (!p) {
+    p = (async () => {
+      const r = await fetch(new URL(`./guitar/${name}.mp3`, document.baseURI));
+      if (!r.ok) throw new Error(`guitar ${r.status}`);
+      const b = await open().decodeAudioData(await r.arrayBuffer()), x = b.getChannelData(0);
+      let i = 0; // decoders put different amounts of silence in front
+      while (i < x.length && Math.abs(x[i]) < 0.004) i++;
+      starts.set(name, Math.max(0, i / b.sampleRate - 0.003));
+      loaded.set(name, b);
+    })().finally(() => coming.delete(name));
+    coming.set(name, p);
+  }
+  return p;
+}
+/** Loads just the strings and frets this plan needs. Forgets old ones when there are many, to spare an iPad's memory. */
+async function load(plan: Plan) {
+  const need = new Set<string>();
+  for (const n of plan.notes) for (const [i, p] of n.spots.entries()) need.add(nameOf(i === 0 && n.bend ? { s: p.s, f: p.f + n.bend } : p, touchOf(n)));
+  for (const s of plan.spans) for (const p of shape(s)) need.add(nameOf(p, 'soft'));
+  if (loaded.size > 110) for (const k of loaded.keys()) if (!need.has(k)) { loaded.delete(k); if (loaded.size < 60) break; }
+  await Promise.all([...need].map(fetchOne));
+}
 
-let live: { node: AudioBufferSourceNode; gain: GainNode; end: number }[] = [];
-function strike(p: number, when: number, length: number, loud: number) {
-  const near = HAVE.reduce((a, b) => (Math.abs(b - p) < Math.abs(a - p) ? b : a)), b = samples.get(near);
+type Side = 'line' | 'band';
+let live: { side: Side; s: number; node: AudioBufferSourceNode; gain: GainNode; from: number; end: number }[] = [];
+/** One pluck. `skip` leaves out the pick itself, for notes the left hand makes. */
+function pluck(side: Side, p: Spot, when: number, length: number, loud: number, touch: Touch, skip = 0) {
+  const name = nameOf(p, touch), b = loaded.get(name);
   if (!b || !ctx) return;
-  const node = new AudioBufferSourceNode(ctx, { buffer: b, playbackRate: 2 ** ((p - near) / 12) }), gain = new GainNode(ctx, { gain: loud }), end = when + length;
-  gain.gain.setValueAtTime(loud, end);
-  gain.gain.setTargetAtTime(0, end, 0.09);
-  node.connect(gain);
-  gain.connect(out);
-  gain.connect(room);
-  node.start(when, starts.get(near));
-  node.stop(end + 0.7);
-  live = live.filter((l) => l.end > ctx!.currentTime);
-  live.push({ node, gain, end: end + 0.7 });
-}
-function tick(when: number, strong: boolean) {
-  if (!ctx) return;
-  const g = new GainNode(ctx, { gain: 0 }), o = new OscillatorNode(ctx, { frequency: strong ? 1500 : 1100, type: 'triangle' });
-  g.gain.setValueAtTime(strong ? 0.22 : 0.13, when);
-  g.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
-  o.connect(g).connect(ctx.destination);
-  o.start(when);
-  o.stop(when + 0.06);
+  for (const l of live) if (l.side === side && l.s === p.s && l.from < when && l.end > when) { l.gain.gain.cancelScheduledValues(when); l.gain.gain.setTargetAtTime(0, when, 0.01); l.end = when; l.node.stop(when + 0.08); }
+  const node = new AudioBufferSourceNode(ctx, { buffer: b }), gain = new GainNode(ctx, { gain: skip ? 0 : loud }), end = when + length;
+  if (skip) gain.gain.setTargetAtTime(loud, when, 0.004);
+  gain.gain.setTargetAtTime(0, end, 0.035);
+  node.connect(gain).connect(sides[side]);
+  node.start(when, starts.get(name)! + skip);
+  node.stop(end + 0.3);
+  live = live.filter((l) => l.end > ctx!.currentTime - 0.1);
+  live.push({ side, s: p.s, node, gain, from: when, end });
 }
 
-export type Mode = 'both' | 'band' | 'turns';
+export type Mode = 'both' | 'line' | 'band';
 export type Feel = 'gentle' | 'held' | 'steady';
 export interface Plan {
   notes: Note[];
@@ -80,41 +87,51 @@ export interface Plan {
   mode: Mode;
   feel: Feel;
 }
-
 interface Hit { at: number; run(when: number, beat: number): void }
 
-/** Left hand low, right hand just under the line: three notes that move as little as they can. */
+const shapes = new Map<string, Spot[]>();
+/** A chord as a second guitarist would hold it: low on the neck, bass note first, leaving the top string to the line when it can. */
+export function shape(span: Span): Spot[] {
+  const c = span.chord, tones = chordTones(c), bass = c.bass ?? c.root, key = `${tones}/${bass}`, had = shapes.get(key);
+  if (had) return had;
+  const on = (s: number, set: number[]) => [0, 1, 2, 3, 4, 5].filter((f) => set.includes(mod12(OPEN[s] + f))).map((f) => ({ s, f }));
+  let best: Spot[] = [], top = -1e9;
+  for (const low of [...on(0, [bass]), ...on(1, [bass]), ...on(2, [bass])]) {
+    const rest = (low.s === 2 ? [3, 4, 5] : [2, 3, 4]).map((s) => on(s, tones));
+    for (const a of rest[0]) for (const b of rest[1] ?? [null]) for (const d of rest[2] ?? [null]) {
+      const all = [low, a, b, d].filter((x) => x !== null), held = all.map((x) => x.f).filter((f) => f > 0), has = (n: number) => all.some((x) => mod12(pitch(x)) === tones[n]);
+      const reach = held.length ? Math.max(...held) - Math.min(...held) : 0;
+      if (reach > 3) continue;
+      const score = (has(1) ? 6 : 0) + (tones.length > 3 && has(3) ? 4 : 0) + (has(2) ? 1 : 0) + all.length * 1.5 - reach * 0.8 - Math.max(0, ...held) * 0.35 - low.s * 0.6;
+      if (score > top) { top = score; best = all; }
+    }
+  }
+  shapes.set(key, best);
+  return best;
+}
+/** The band stays out of the way: a bass note, a soft strum, and space for the line. */
 function bandHits(p: Plan): Hit[] {
   const hits: Hit[] = [];
-  let hand = [55, 59, 62];
   for (const s of p.spans) {
     if (s.at >= p.loop[1] || s.at + s.d <= p.loop[0]) continue;
-    const bass = 36 + mod12((s.chord.bass ?? s.chord.root) - 0), low = bass > 43 ? bass - 12 + (bass - 12 < 33 ? 12 : 0) : bass, tones = chordTones(s.chord).slice(0, 4);
-    const upper = tones.length > 3 ? tones.filter((_, i) => i !== 0) : tones;
-    hand = upper.map((t) => { let best = 48; for (let n = 48; n <= 65; n++) if (mod12(n) === t && Math.abs(n - 57) < Math.abs(best - 57) + (mod12(best) === t ? 0 : 99)) best = n; return best; }).sort((a, b) => a - b);
-    const put = (at: number, d: number, notes: number[], loud: number) => {
-      if (s.at + at >= p.loop[0] - 1e-6 && s.at + at < p.loop[1] - 1e-6 && at < s.d) hits.push({ at: s.at + at, run: (w, b) => notes.forEach((n, i) => strike(n, w + i * 0.006 + Math.random() * 0.006, Math.min(d, s.d - at) * b, loud * (0.92 + Math.random() * 0.16))) });
+    const [low, ...hand] = shape(s);
+    if (!low) continue;
+    const put = (at: number, spots: Spot[], loud: number) => {
+      if (at < s.d - 1e-6 && s.at + at >= p.loop[0] - 1e-6 && s.at + at < p.loop[1] - 1e-6) hits.push({ at: s.at + at, run: (w, b) => spots.forEach((x, i) => pluck('band', x, w + i * 0.014, (s.d - at) * b - i * 0.014, loud * (0.94 + Math.random() * 0.12), 'soft')) });
     };
-    if (p.feel === 'held') { put(0, s.d, [low], 0.34); put(0, s.d, hand, 0.2); }
-    else if (p.feel === 'steady') { put(0, s.d, [low], 0.36); for (let t = 0; t < s.d; t++) put(t, 0.9, hand, t % 2 ? 0.15 : 0.2); }
-    else {
-      put(0, s.d, [low], 0.34);
-      const roll = [low + 12 > 52 ? hand[0] : low + 12, ...hand];
-      for (let t = 0.5, i = 0; t < s.d; t += 0.5, i++) put(t, Math.min(2, s.d - t), [roll[[1, 2, 3, 2, 1, 2, 3][i % 7]] ?? hand[0]], t % 1 ? 0.15 : 0.19);
-    }
+    if (p.feel === 'held') put(0, [low, ...hand], 0.22);
+    else if (p.feel === 'steady') for (let t = 0; t < s.d; t++) put(t, t % (p.beats === 3 ? 3 : 2) ? hand : [low], t % (p.beats === 3 ? 3 : 2) ? 0.2 : 0.25);
+    else { put(0, [low], 0.25); put(p.beats === 3 ? 1 : 2, hand, 0.22); }
   }
   return hits;
 }
+const touchOf = (n: Note): Touch => (n.how ? 'soft' : 'full');
 function leadHits(p: Plan): Hit[] {
   return p.notes.filter((n) => n.at >= p.loop[0] - 1e-6 && n.at < p.loop[1] - 1e-6).map((n) => ({
     at: n.at,
     run: (w, b) => {
-      const long = Math.min(n.d + (n.ring ? 1 : 0), p.loop[1] - n.at + 0.5) * b, loud = (0.62 + (n.at % 1 ? -0.07 : 0.03) + Math.random() * 0.05) / (n.spots.length > 1 ? 1.2 : 1);
-      n.spots.forEach((s, i) => {
-        const to = pitch(s) + (i === 0 ? n.bend ?? 0 : 0), grace = i === 0 && n.bend ? pitch(s) : n.scoop ? to - 1 : null, wait = Math.min(0.09, b * 0.2);
-        if (grace !== null) strike(grace, w, wait, loud * 0.7);
-        strike(to, w + (grace !== null ? wait : 0), long - (grace !== null ? wait : 0), loud);
-      });
+      const long = n.d * b + (n.ring ? 0.4 : 0), loud = (0.98 + (n.at % 1 ? -0.1 : 0.02) + Math.random() * 0.06) / (n.spots.length > 1 ? 1.25 : 1);
+      n.spots.forEach((s, i) => pluck('line', i === 0 && n.bend ? { s: s.s, f: s.f + n.bend } : s, w + i * 0.008, long, n.how ? loud * 0.85 : loud, touchOf(n), n.how ? 0.02 : 0));
     },
   }));
 }
@@ -127,17 +144,19 @@ let round: (n: number) => Plan | null = () => null;
 export async function play(plan: Plan, onRound: (n: number) => Plan | null, from = plan.loop[0]) {
   stop();
   const mine = ++request;
-  await wake();
+  void open().resume();
+  await load(plan);
   if (mine !== request) return;
   round = onRound;
-  const beat = 60 / plan.tempo, count = plan.mode === 'both' ? 0 : plan.beats, start = ctx!.currentTime + 0.08;
-  for (let i = 0; i < count; i++) tick(start + i * beat, i === 0);
-  playing = { start: start + count * beat, from, beat, plan, hits: hitsOf(plan, 0).filter((h) => h.at >= from - 1e-6), i: 0, turn: 0, count };
+  const beat = 60 / plan.tempo, count = plan.mode === 'band' ? plan.beats : 0, start = ctx!.currentTime + 0.08;
+  // Counted in on damped strings, so you know when to start.
+  if (count) for (let i = 0; i < count; i++) for (const x of shape(plan.spans[0]).slice(1)) pluck('band', x, start + i * beat, 0.02, i ? 0.4 : 0.6, 'soft');
+  playing = { start: start + count * beat, from, beat, plan, hits: hitsOf(plan).filter((h) => h.at >= from - 1e-6), i: 0, turn: 0, count };
   timer = window.setInterval(feed, 40);
   feed();
 }
 let request = 0;
-const hitsOf = (p: Plan, turn: number) => [...bandHits(p), ...(p.mode === 'both' || (p.mode === 'turns' && turn % 2 === 0) ? leadHits(p) : [])].sort((a, b) => a.at - b.at);
+const hitsOf = (p: Plan) => [...(p.mode === 'line' ? [] : bandHits(p)), ...(p.mode === 'band' ? [] : leadHits(p))].sort((a, b) => a.at - b.at);
 
 function feed() {
   const p = playing;
@@ -156,19 +175,22 @@ function feed() {
     if (end > until) return;
     p.turn++;
     p.plan = round(p.turn) ?? p.plan;
-    Object.assign(p, { start: end, from: p.plan.loop[0], beat: 60 / p.plan.tempo, i: 0, hits: hitsOf(p.plan, p.turn) });
+    Object.assign(p, { start: end, from: p.plan.loop[0], beat: 60 / p.plan.tempo, i: 0, hits: hitsOf(p.plan) });
     if (!p.hits.length) return stop();
   }
 }
+let changes = 0;
 /** Swaps in a changed line without stopping. */
-export function change(plan: Plan) {
+export async function change(plan: Plan) {
+  const mine = ++changes;
+  await load(plan);
   const p = playing;
-  if (!p || !ctx) return;
+  if (!p || !ctx || mine !== changes) return;
   const now = place();
   if (now === null || plan.tempo !== p.plan.tempo || plan.loop[0] !== p.plan.loop[0] || plan.loop[1] !== p.plan.loop[1] || plan.mode !== p.plan.mode) return void play(plan, round);
   const sent = (ctx.currentTime + 0.25 - p.start) / p.beat + p.from;
   p.plan = plan;
-  p.hits = hitsOf(plan, p.turn).filter((h) => h.at > sent);
+  p.hits = hitsOf(plan).filter((h) => h.at > sent);
   p.i = 0;
 }
 export function stop() {
@@ -186,9 +208,10 @@ export function place(): number | null {
   const late = ctx.outputLatency || 0, at = (ctx.currentTime - late - playing.start) / playing.beat + playing.from;
   return at < playing.from ? (playing.turn ? playing.plan.loop[1] + (at - playing.from) : null) : at;
 }
-export const yourTurn = () => !!playing && (playing.plan.mode === 'band' || (playing.plan.mode === 'turns' && playing.turn % 2 === 1));
 /** One note, when it is tapped or changed. */
 export async function hear(n: Note) {
-  await wake();
-  leadHits({ notes: [n], spans: [], beats: 4, loop: [n.at, n.at + 4], tempo: 80, mode: 'both', feel: 'held' })[0]?.run(ctx!.currentTime + 0.02, Math.min(0.75, 0.75));
+  void open().resume();
+  const p: Plan = { notes: [n], spans: [], beats: 4, loop: [n.at, n.at + 4], tempo: 80, mode: 'line', feel: 'held' };
+  await load(p);
+  leadHits(p)[0]?.run(ctx!.currentTime + 0.02, 0.75);
 }

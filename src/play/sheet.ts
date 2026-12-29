@@ -1,13 +1,12 @@
-/** Draws the tab. Bars are spaced by time, so the eye and the playhead move evenly. */
-import { chordName, nashville, type Key } from '../core/theory';
+/** Draws the tab, about four bars to a screen, as large as they fit. Bars are spaced by time, so the eye and the playhead move evenly. */
+import { chordName, type Key } from '../core/theory';
 import type { Note, Span } from './music';
 import type { Bar } from './write';
 
 export interface View { bars: Bar[]; spans: Span[]; key: Key; beats: number; bar: number | null; note: Note | null; loop: [number, number] | null }
 
 const NS = 'http://www.w3.org/2000/svg';
-const GAP = 18, HEAD = 53, FOOT = 34, SIDE = 20;
-const ROW = HEAD + GAP * 5 + FOOT;
+const SIDE = 26, FOOT = 14;
 
 function el(name: string, attrs: Record<string, string | number>, inside: (Node | string)[] = []) {
   const e = document.createElementNS(NS, name);
@@ -23,26 +22,35 @@ export class Sheet {
   private across = 4;
   private wide = 200;
   private row = -1;
+  private gap = 24;
+  private top = 60;
+  private tall = 200;
+  private size = 24;
+  private groups: SVGElement[] = [];
+  private sounding: { from: number; to: number; els: SVGElement[] }[] = [];
+  private lit = -1;
 
   constructor(private host: HTMLElement, private on: { bar(i: number): void; note(n: Note): void }) {
     host.append(this.svg);
     this.svg.addEventListener('click', (e) => this.tap(e));
-    new ResizeObserver(() => this.draw()).observe(host);
+    const watch = new ResizeObserver(() => this.draw());
+    watch.observe(host);
+    watch.observe(host.parentElement!);
   }
 
   set(v: View) { this.view = v; this.draw(); }
 
   private x(at: number) {
     const b = this.view!.beats, bar = Math.min(this.view!.bars.length - 1, Math.floor(at / b + 1e-6)), left = (bar % this.across) * this.wide;
-    return left + SIDE + ((at - bar * b) / b) * (this.wide - SIDE - 6);
+    return left + SIDE + ((at - bar * b) / b) * (this.wide - SIDE - 10);
   }
-  private y(bar: number, s: number) { return Math.floor(bar / this.across) * ROW + HEAD + (5 - s) * GAP; }
+  private y(bar: number, s: number) { return Math.floor(bar / this.across) * this.tall + this.top + (5 - s) * this.gap; }
 
   private tap(e: MouseEvent) {
     const v = this.view;
     if (!v) return;
     const box = this.svg.getBoundingClientRect(), px = e.clientX - box.left, py = e.clientY - box.top;
-    const bar = Math.floor(py / ROW) * this.across + Math.min(this.across - 1, Math.floor(px / this.wide));
+    const bar = Math.floor(py / this.tall) * this.across + Math.min(this.across - 1, Math.floor(px / this.wide));
     if (bar >= v.bars.length) return;
     let best: Note | null = null, near = 24;
     for (const n of v.bars[bar].notes) for (const p of n.spots) {
@@ -53,85 +61,80 @@ export class Sheet {
   }
 
   draw() {
-    const v = this.view, width = this.host.clientWidth;
-    if (!v || !width) return;
-    // Room for the two closest notes to stand apart, wider when their fret numbers have two digits.
-    const least = Math.max(170, ...v.bars.flatMap((b) => {
-      const at = [...new Set(b.notes.map((n) => n.at))].sort((x, y) => x - y), wide = b.notes.some((n) => n.spots.some((p) => p.f > 9));
-      return at.slice(1).map((t, i) => SIDE + (v.beats * (wide ? 31 : 21)) / (t - at[i]));
-    }));
-    this.across = [4, 2, 1].find((n) => width / n >= least) ?? 1;
-    if (v.bars.length < this.across) this.across = Math.max(1, v.bars.length);
+    const v = this.view, width = this.host.clientWidth, room = this.host.parentElement!.clientHeight - 8;
+    if (!v || width < 50) return;
+    this.across = width >= 900 && v.bars.length > 1 ? 2 : 1;
     this.wide = width / this.across;
-    const rows = Math.ceil(v.bars.length / this.across), all: SVGElement[] = [];
-    this.svg.setAttribute('viewBox', `0 0 ${width} ${rows * ROW}`);
+    const rows = Math.ceil(v.bars.length / this.across), seen = Math.min(rows, this.across === 2 ? 2 : room < 760 ? 3 : 4);
+    this.tall = Math.max(148, Math.min(310, room / seen));
+    this.gap = Math.max(16, Math.min(35, (this.tall - FOOT - 54) / 5));
+    this.top = this.tall - FOOT - this.gap * 5;
+    // Fret numbers are as big as the closest two notes allow.
+    const closest = Math.min(99, ...v.bars.flatMap((b) => { const at = [...new Set(b.notes.map((n) => n.at))].sort((x, y) => x - y), two = b.notes.some((n) => n.spots.some((p) => p.f > 9)); return at.slice(1).map((t, i) => ((t - at[i]) / v.beats) * (this.wide - SIDE - 10) / (two ? 1.3 : 0.85)); }));
+    this.size = Math.max(14, Math.min(30, this.gap, closest));
+    this.svg.setAttribute('viewBox', `0 0 ${width} ${rows * this.tall}`);
     this.svg.setAttribute('width', String(width));
-    this.svg.setAttribute('height', String(rows * ROW));
-    v.bars.forEach((b, i) => {
-      const left = (i % this.across) * this.wide, top = this.y(i, 5), end = top + GAP * 5, looped = v.loop && i >= v.loop[0] && i < v.loop[1];
-      all.push(el('rect', { class: `bar${v.bar === i ? ' chosen' : ''}${looped ? ' looped' : ''}`, x: left + 2, y: top - HEAD + 4, width: this.wide - 4, height: ROW - 6, rx: 6 }));
-      for (let s = 0; s < 6; s++) all.push(el('line', { class: 'string', x1: left, x2: left + this.wide, y1: top + s * GAP, y2: top + s * GAP }));
-      all.push(el('line', { class: 'edge', x1: left, x2: left, y1: top, y2: end }));
-      if (i === v.bars.length - 1 || i % this.across === this.across - 1) all.push(el('line', { class: 'edge', x1: left + this.wide - 0.5, x2: left + this.wide - 0.5, y1: top, y2: end }));
-      if (b.kept) all.push(el('text', { class: 'kept', x: left + this.wide - 10, y: top - 26, 'text-anchor': 'end' }, ['kept']));
-      for (const s of v.spans.filter((q) => q.at >= i * v.beats && q.at < (i + 1) * v.beats)) {
-        all.push(el('text', { class: 'chord', x: this.x(s.at) - 8, y: top - 18, 'data-at': s.at }, [chordName(s.chord, v.key), el('tspan', { class: 'degree', dx: 6 }, [nashville(s.chord, v.key).replace(/(?<=\d.*)\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[+d])])]));
-      }
+    this.svg.setAttribute('height', String(rows * this.tall));
+    this.svg.style.setProperty('--fret', `${this.size}px`);
+    this.sounding = [];
+    this.groups = v.bars.map((b, i) => {
+      const left = (i % this.across) * this.wide, top = this.y(i, 5), end = top + this.gap * 5, looped = v.loop && i >= v.loop[0] && i < v.loop[1], all: SVGElement[] = [];
+      all.push(el('rect', { class: 'back', x: left + 3, y: top - this.top + 6, width: this.wide - 6, height: this.tall - 8, rx: 10 }));
+      for (let s = 0; s < 6; s++) all.push(el('line', { class: 'string', x1: left + 8, x2: left + this.wide - 8, y1: top + s * this.gap, y2: top + s * this.gap }));
+      all.push(el('line', { class: 'edge', x1: left + 8, x2: left + 8, y1: top, y2: end }));
+      if (b.kept) all.push(el('circle', { class: 'held', cx: left + this.wide - 18, cy: top - 22, r: 3.5 }, [el('title', {}, ['Held'])]));
+      for (const s of v.spans.filter((q) => q.at >= i * v.beats && q.at < (i + 1) * v.beats)) all.push(el('text', { class: 'chord', x: this.x(s.at) - 8, y: top - 12 - this.size * 0.4, 'data-at': s.at }, [chordName(s.chord, v.key)]));
       this.notes(i, b.notes, v, all);
+      return el('g', { class: `bar${v.bar === i ? ' chosen' : ''}${v.loop ? (looped ? ' looped' : ' out') : ''}` }, all);
     });
-    this.svg.replaceChildren(...all, this.head);
-    this.row = -1;
+    this.svg.replaceChildren(...this.groups, this.head);
+    this.row = this.lit = -1;
   }
 
   private notes(i: number, notes: Note[], v: View, all: SVGElement[]) {
-    const sorted = [...notes].sort((a, b) => a.at - b.at), foot = this.y(i, 0);
-    const line = v.bars.flatMap((b) => b.notes).sort((a, b) => a.at - b.at);
-    for (const n of sorted) {
-      const x = this.x(n.at), chosen = v.note === n, size = (f: number) => (f > 9 ? 22 : 13);
-      
+    const line = v.bars.flatMap((b) => b.notes).sort((a, b) => a.at - b.at), half = (f: number) => this.size * (f > 9 ? 0.6 : 0.33);
+    for (const n of [...notes].sort((a, b) => a.at - b.at)) {
+      const x = this.x(n.at), els: SVGElement[] = [];
       n.spots.forEach((p, k) => {
-        const y = this.y(i, p.s), w = size(p.f), before = line.filter((m) => m.at < n.at - 1e-6 && m.spots.some((q) => q.s === p.s)).pop(), was = before?.spots.find((q) => q.s === p.s);
-        if (n.scoop) all.push(el('line', { class: 'mark', x1: x - w / 2 - 11, y1: y + 6, x2: x - w / 2 - 1, y2: y - 5 }));
+        const y = this.y(i, p.s), w = half(p.f), before = line.filter((m) => m.at < n.at - 1e-6 && m.spots.some((q) => q.s === p.s)).pop(), was = before?.spots.find((q) => q.s === p.s);
+        if (n.scoop) all.push(el('line', { class: 'mark', x1: x - w - 12, y1: y + 6, x2: x - w - 3, y2: y - 5 }));
         if (n.how && before && was) {
-          const near = Math.floor(before.at / v.beats) === i || Math.floor(i / this.across) === Math.floor(Math.floor(before.at / v.beats) / this.across), from = near ? this.x(before.at) + size(was.f) / 2 + 2 : x - 22;
-          if (n.how === 'slide') all.push(el('line', { class: 'mark', x1: from, y1: y + (p.f > was.f ? 5 : -5), x2: x - w / 2 - 2, y2: y + (p.f > was.f ? -5 : 5) }));
-          else if (k === 0) { const mid = (from + x) / 2; all.push(el('path', { class: 'mark', d: `M${from - 4} ${y - 9} Q${mid} ${y - 19} ${x} ${y - 9}` }), el('text', { class: 'small', x: mid, y: y - 16, 'text-anchor': 'middle' }, [n.how === 'hammer' ? 'h' : 'p'])); }
+          const near = Math.floor(before.at / v.beats) === i || Math.floor(i / this.across) === Math.floor(Math.floor(before.at / v.beats) / this.across), from = near ? this.x(before.at) + half(was.f) + 3 : x - w - 16;
+          if (n.how === 'slide') all.push(el('line', { class: 'mark', x1: from, y1: y + (p.f > was.f ? 5 : -5), x2: x - w - 3, y2: y + (p.f > was.f ? -5 : 5) }));
+          else if (k === 0) all.push(el('path', { class: 'mark', d: `M${from - 4} ${y - this.size * 0.5} Q${(from + x) / 2} ${y - this.size * 0.95} ${x} ${y - this.size * 0.5}` }));
         }
         if (k === 0 && n.bend) {
-          const up = this.y(i, 5) - 8, x2 = x + Math.min(24, this.wide / v.beats / 2.2);
-          all.push(el('path', { class: 'mark', d: `M${x + w / 2 + 1} ${y - 3} Q${x2} ${y - 3} ${x2} ${up + 5} m-4 5 l4 -6 l4 6` }), el('text', { class: 'small', x: x2 + 6, y: up + 8 }, [n.bend === 2 ? 'full' : n.bend === 1 ? '½' : '1½']));
+          const up = this.y(i, 5) - 6, x2 = x + Math.min(26, this.wide / v.beats / 2.2);
+          all.push(el('path', { class: 'mark', d: `M${x + w + 2} ${y - 3} Q${x2} ${y - 3} ${x2} ${up + 5} m-4 5 l4 -6 l4 6` }), el('text', { class: 'small', x: x2 + 6, y: up + 8 }, [n.bend === 2 ? 'full' : n.bend === 1 ? '½' : '1½']));
         }
-        all.push(el('rect', { class: chosen ? 'pad on' : 'pad', x: x - w / 2 - (chosen ? 4 : 1), y: y - (chosen ? 11 : 9), width: w + (chosen ? 8 : 2), height: chosen ? 22 : 18, rx: 4 }),
-          el('text', { class: chosen ? 'fret on' : 'fret', x, y: y + 6.5, 'text-anchor': 'middle' }, [String(p.f)]));
+        if (v.note === n) all.push(el('circle', { class: 'ring', cx: x, cy: y, r: this.size * 0.72 }));
+        els.push(el('text', { class: v.note === n ? 'fret on' : 'fret', x, y: y + this.size * 0.35, 'text-anchor': 'middle' }, [String(p.f)]));
       });
+      all.push(...els);
+      this.sounding.push({ from: n.at, to: n.at + Math.max(0.3, n.d * 0.92), els });
     }
-    // Stems and beams under the staff say how long each note lasts.
-    const times = [...new Set(sorted.map((n) => n.at))].map((at, k, a) => { const own = Math.max(...sorted.filter((n) => n.at === at).map((n) => n.d)), next = (a[k + 1] ?? (i + 1) * v.beats) - at; return { at, d: Math.min(own, next) }; });
-    times.forEach((t, k) => {
-      const x = this.x(t.at), y = foot + 12, h = 15, beams = t.d < 0.45 ? 2 : t.d < 0.95 ? 1 : 0;
-      if (t.d >= 3.5) return;
-      all.push(el('line', { class: 'stem', x1: x, x2: x, y1: t.d >= 1.9 ? y + h / 2 : y, y2: y + h }));
-      if (Math.abs(t.d % 1 - 0.5) < 0.01 && t.d > 1 || Math.abs(t.d - 0.75) < 0.01) all.push(el('circle', { class: 'dot', cx: x + 5, cy: y + h - 1, r: 1.7 }));
-      const next = times[k + 1], with_ = next && Math.floor(next.at + 1e-6) === Math.floor(t.at + 1e-6) && next.d < 0.95, prev = times[k - 1], joined = prev && Math.floor(prev.at + 1e-6) === Math.floor(t.at + 1e-6) && prev.d < 0.95;
-      for (let b = 0; b < beams; b++) {
-        const y2 = y + h - b * 5;
-        if (with_ && (b === 0 || next.d < 0.45)) all.push(el('line', { class: 'beam', x1: x - 0.7, x2: this.x(next.at) + 0.7, y1: y2, y2 }));
-        else if (!joined || b > 0 && prev.d >= 0.45) all.push(el('line', { class: 'beam', x1: joined ? x - 7 : x, x2: joined ? x : x + 7, y1: y2, y2 }));
-      }
-    });
   }
 
-  /** Moves the playhead, and brings its row into sight. */
+  /** Moves the playhead, lights the bar and the notes that are sounding, and brings the row into sight. */
   move(at: number | null) {
     const v = this.view;
-    if (at === null || !v) { this.head.setAttribute('visibility', 'hidden'); this.row = -1; return; }
+    if (at === null || !v) {
+      if (this.lit === -2) return;
+      this.head.setAttribute('visibility', 'hidden');
+      this.svg.classList.remove('playing');
+      for (const s of this.sounding) for (const e of s.els) e.classList.remove('now');
+      this.row = -1; this.lit = -2;
+      return;
+    }
     const bar = Math.min(v.bars.length - 1, Math.floor(at / v.beats)), y = this.y(bar, 5), x = this.x(at);
     this.head.setAttribute('visibility', 'visible');
-    for (const [k, n] of Object.entries({ x1: x, x2: x, y1: y - 12, y2: y + GAP * 5 + 12 })) this.head.setAttribute(k, String(n));
+    for (const [k, n] of Object.entries({ x1: x, x2: x, y1: y - 6, y2: y + this.gap * 5 + 6 })) this.head.setAttribute(k, String(n));
+    for (const s of this.sounding) { const on = at >= s.from && at < s.to; if (s.els[0].classList.contains('now') !== on) for (const e of s.els) e.classList.toggle('now', on); }
+    if (bar !== this.lit) { this.lit = bar; this.svg.classList.add('playing'); this.groups.forEach((g, i) => g.classList.toggle('lit', i === bar)); }
     const row = Math.floor(bar / this.across);
     if (row === this.row) return;
     this.row = row;
-    const box = this.host.parentElement!;
-    if (box.scrollHeight > box.clientHeight + 4) box.scrollTo({ top: row * ROW - Math.max(0, (box.clientHeight - ROW * 2) / 2), behavior: 'smooth' });
+    const box = this.host.parentElement!, seen = Math.floor(box.clientHeight / this.tall);
+    if (box.scrollHeight > box.clientHeight + 4) box.scrollTo({ top: Math.max(0, row - (seen > 2 ? 1 : 0)) * this.tall, behavior: 'smooth' });
   }
 }
