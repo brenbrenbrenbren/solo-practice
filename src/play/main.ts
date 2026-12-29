@@ -9,7 +9,7 @@ import * as sync from '../sync';
 import { guessKey, mod12, pitch, readChords, role, spanAt, spans, writeChords, type Note } from './music';
 import { Sheet } from './sheet';
 import * as sound from './sound';
-import { DRILLS, nudge, otherStrings, random, seedsFor, shifted, write, type Bar, type Style, type Wish } from './write';
+import { DRILLS, IDEAS as GROUPINGS, nudge, otherStrings, random, seedsFor, shifted, write, type Bar, type Style, type Wish } from './write';
 
 interface Line { chords: Chord[][]; key: Key; beats: number; tempo: number; wish: Wish; bars: Bar[] }
 interface Kept { id: string; at: number; line: Line; title: string; from?: string }
@@ -71,6 +71,11 @@ let loop: [number, number] | null = null;
 let speed = 100, mode: sound.Mode = 'both', feel: sound.Feel = 'gentle', climbing = false;
 let heard = 0, since = 0;
 line = read<Line | null>('line', null) ?? start(0);
+// A line left open from before the writer learned better groupings is written afresh, unless something in it was changed or held by hand.
+if (read('writer', 0) < 2) {
+  if (line.wish.style === 'mix' && !line.bars.some((b) => b.kept)) line.bars = write({ bars: line.chords, key: line.key, beats: line.beats }, line.wish, blank(line.bars.length));
+  save('writer', 2);
+}
 
 const song = () => ({ bars: line.chords, key: line.key, beats: line.beats });
 const notes = () => line.bars.flatMap((b) => b.notes);
@@ -213,7 +218,7 @@ function tools() {
     t.innerHTML = `<p>${names}</p><div>${[['down', 'Lower'], ['up', 'Higher'], ['left', 'String down'], ['right', 'String up'], ...(line.wish.acoustic && !note.bend ? [] : [['bend', note.bend ? 'No bend' : 'Bend up']]), ['longer', 'Longer'], ['shorter', 'Shorter'], ['drop', 'Remove']].map(([a, l]) => `<button data-do="edit" data-v="${a}">${l}</button>`).join('')}</div>`;
   } else if (bar !== null) {
     const b = line.bars[bar], whole = loop && loop[0] <= bar && loop[1] > bar, chord = line.chords[bar].map((c) => `<strong>${chordName(c, line.key)}</strong> is the ${nashville(c, line.key)}`).join(', ');
-    t.innerHTML = `<p>${chord}</p><div><button data-do="rebar">New bar</button><button data-do="loop">${whole ? 'Stop looping' : loop ? 'Loop to here' : 'Loop'}</button><button data-do="lock">${b.kept ? 'Let it change' : 'Hold'}</button><select id="restyle" aria-label="Play this bar as"><option value="">Play it as</option>${STYLES.slice(1).map(([s, l]) => `<option value="${s}">${l}</option>`).join('')}</select><button data-do="clear">Clear</button></div>`;
+    t.innerHTML = `<p>${chord}${b.idea && b.notes.length ? ` <span class="soft">${GROUPINGS[b.idea]}</span>` : ''}</p><div><button data-do="rebar">New bar</button><button data-do="loop">${whole ? 'Stop looping' : loop ? 'Loop to here' : 'Loop'}</button><button data-do="lock">${b.kept ? 'Let it change' : 'Hold'}</button><select id="restyle" aria-label="Play this bar as"><option value="">Play it as</option>${STYLES.slice(1).map(([s, l]) => `<option value="${s}">${l}</option>`).join('')}</select><button data-do="clear">Clear</button></div>`;
   } else if (loop) {
     t.innerHTML = `<p class="soft">Looping ${loop[1] - loop[0] === 1 ? `bar ${loop[0] + 1}` : `bars ${loop[0] + 1} to ${loop[1]}`}</p><div><button data-do="unloop">Play it all</button></div>`;
   }

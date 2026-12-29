@@ -19,7 +19,7 @@ export interface Wish {
   /** Heavier strings and no cutaway: no bends, and nothing far up the neck. */
   acoustic?: boolean;
 }
-export interface Bar { seed: number; notes: Note[]; kept?: boolean; style?: Style }
+export interface Bar { seed: number; notes: Note[]; kept?: boolean; style?: Style; /** What a melody bar is built from, for the player to learn. */ idea?: Idea }
 
 type Random = () => number;
 export function random(seed: number): Random {
@@ -60,15 +60,57 @@ const MIXES: Style[][] = [
 
 /** A tune breathes: fewer notes, some of them long, and often a rest of the ear before the next bar. */
 const TUNES: Record<number, Record<number, number[][]>> = {
-  4: { 1: [[0, 2, 3], [0, 1.5, 3], [0, 3], [0, 1, 2.5]], 2: [[0, 1, 1.5, 2, 3.5], [0, 1.5, 2, 3, 3.5], [0, 0.5, 1, 2.5, 3], [0.5, 1, 1.5, 2, 3], [0, 0.5, 1.5, 2, 3], [0, 2, 2.5, 3, 3.5], [0, 1.5, 2, 2.5, 3.5]], 3: RHYTHMS[4][3] },
+  4: { 1: [[0, 2, 3], [0, 1.5, 3], [0, 3], [0, 1, 2.5]], 2: [[0, 0.5, 1, 1.5, 2, 3], [0, 0.5, 1.5, 2, 3, 3.5], [0, 1, 1.5, 2, 3.5], [0, 1.5, 2, 3, 3.5], [0, 0.5, 1, 2.5, 3], [0.5, 1, 1.5, 2, 3], [1, 1.5, 2, 3, 3.5], [0, 0.5, 1.5, 2, 3], [0, 2, 2.5, 3, 3.5], [0, 1.5, 2, 2.5, 3.5]], 3: RHYTHMS[4][3] },
   3: { 1: [[0, 2], [0, 1.5]], 2: [[0, 1, 1.5, 2], [0, 1.5, 2, 2.5], [0, 0.5, 1, 2]], 3: RHYTHMS[3][3] },
 };
 const LANDINGS: Record<number, number[][]> = { 1: [[0], [0, 1]], 2: [[0, 0.5, 1], [0, 1], [0, 0.5], [0, 1, 1.5]], 3: [[0, 0.5, 1, 1.5], [0, 0.25, 0.5, 1], [0, 0.5, 1]] };
-/** Ideas, in scale steps from the bar's first note. The second bar says the first one's again from a new place. */
-const FIGURES = [
-  [0, 2, 1, 0, -1, 0, 1, 2, 1], [0, -1, 0, 2, 4, 3, 2, 1, 0], [0, 1, 2, 1, -1, 0, 1, 0, -1], [0, -2, -1, 0, 2, 1, 0, -1, 0],
-  [0, 4, 3, 2, 1, 0, -1, 0, 1], [0, -3, -1, 0, 1, 2, 0, -1, -2], [0, 0, 1, 2, 1, 0, -1, -2, -1], [0, 5, 4, 2, 3, 1, 2, 0, 1],
-];
+/**
+ * What a bar of melody is built from. These are the groupings that turn up across fine improvisers on any instrument, and the reason
+ * a line doesn't sound like a scale being run: docs/vocabulary.md says where each comes from.
+ */
+export type Idea = 'turn' | 'four' | 'triad' | 'pedal' | 'threes' | 'leap' | 'shadow' | 'fall';
+export const IDEAS: Record<Idea, string> = {
+  turn: 'A short turn around one note, said again from a new place.',
+  four: 'Root, second, third and fifth, out of order, so it never sounds like a scale.',
+  triad: 'A second triad laid over the chord, broken up. It brings out the seventh and ninth.',
+  pedal: 'One note keeps coming back while the line walks past it, as fiddlers and pianists do.',
+  threes: 'Groups of three across the beat, so the accent keeps moving.',
+  leap: 'A wide leap, then steps back the other way.',
+  fall: 'A long walk down with one extra fret slipped in.',
+  shadow: 'The note, the fret just below, and back, before the line opens out.',
+};
+const TURNS = [[0, 1, -1, 0, 2, 1, 0], [0, -1, 1, 0, -2, 0, 1], [0, 2, 1, -1, 0, 1, 0], [0, 0, 1, -1, 0, 2, 1]];
+/** Orders to take a chord's notes in. Never more than two the same way. */
+const BROKEN = [[0, 2, 1, 3, 2, 1, 0, 1], [0, -1, 1, 0, 2, 1, 3, 2], [0, 1, -1, 0, -2, -1, 0, 1], [0, 2, -1, 1, 0, 2, 1, 0]];
+/** The bar's notes from its first, `n` of them. */
+function idea(kind: Idea, start: number, n: number, c: Chord, scale: number[], r: Random): number[] {
+  // Players climb in short leaps and come down in long steps, so the two aren't mirrors.
+  const way = r() < { turn: 0.4, four: 0.75, triad: 0.75, pedal: 0.35, threes: 0.15, leap: 0.8, shadow: 0.5, fall: 0 }[kind] ? 1 : -1, all = [...Array(n).keys()], root = mod12(c.root);
+  const along = (set: number[], order: number[]) => {
+    const rungs = [...Array(110).keys()].map((k) => k + 10).filter((p) => p === start || set.includes(mod12(p))), home = rungs.indexOf(start);
+    return all.map((k) => rungs[home + way * order[k % order.length]]);
+  };
+  if (kind === 'four') return along([root, step(root + 12, 1, scale), step(root + 12, 2, scale), step(root + 12, 4, scale)].map(mod12), pick(r, BROKEN));
+  if (kind === 'triad') { const low = step(root + 12, r() < 0.5 ? 2 : 4, scale); return along([low, step(low, 2, scale), step(low, 4, scale)].map(mod12), pick(r, BROKEN)); }
+  if (kind === 'fall') {
+    // The extra half step goes only where good players put it: 6 to 5 or 2 to 1, 1 to 7 on a dominant, 4 to 3 on a minor chord.
+    const minor = /^m(?!aj)/.test(c.quality), seventh = /^(7|9|13)/.test(c.quality), slots = [2, ...(minor ? [5] : [9]), ...(seventh ? [0] : [])], out = [start];
+    let slipped = false;
+    while (out.length < n) {
+      const p = out[out.length - 1], down = step(p, -1, scale), slip = !slipped && p - down === 2 && slots.includes(mod12(p - root));
+      if (slip) { slipped = true; out.push(p - 1); if (out.length < n) out.push(down); } else out.push(down);
+    }
+    return out;
+  }
+  if (kind === 'pedal') { const still = step(start, way * 4, scale), go = r() < 0.6 ? way : -way; return all.map((k) => (k % 2 ? still : step(start, (go * k) / 2, scale))); }
+  if (kind === 'threes') { const cell = pick(r, [[0, 2, 1], [0, -2, -1], [0, 1, -1]]); return all.map((k) => step(start, way * (cell[k % 3] - Math.floor(k / 3)), scale)); }
+  if (kind === 'leap') { const far = pick(r, [4, 5, 5, 7]); return all.map((k) => (k ? step(start, way * (far - [0, 1, 2, 1, 3, 2, 4, 3][(k - 1) % 8]), scale) : start)); }
+  if (kind === 'shadow') { const after = pick(r, [[2, 1, 3, 2, 0], [-2, 0, 1, -1, 0], [4, 2, 3, 1, 0]]); return all.map((k) => (k === 1 ? start - 1 : k === 2 || !k ? start : step(start, after[(k - 3) % 5], scale))); }
+  const turn = pick(r, TURNS);
+  return all.map((k) => step(start, way * turn[k % turn.length], scale));
+}
+/** Ideas that need a few notes to be heard. */
+const LONG: Idea[] = ['four', 'triad', 'pedal', 'threes', 'leap', 'shadow', 'turn', 'fall'], SHORT: Idea[] = ['leap', 'triad', 'turn', 'four'];
 /** How high each bar of a phrase sits. One of them is the top of the hill. */
 const HILLS = [[0, 2, 5, -1], [4, 2, 0, -2], [-3, 0, 4, 1], [2, 5, 1, 0]];
 
@@ -121,15 +163,18 @@ function steelBends(scale: number[], tones: number[], low: number): Shape[] {
   return out;
 }
 
+const known = new Map<string, Shape[]>();
 /** Any two chord or scale notes one hand can hold with a finger each, from a third to a tenth and a bit. */
 function voices(scale: number[]): Shape[] {
-  const out: Shape[] = [];
+  const had = known.get(String(scale)), out: Shape[] = [];
+  if (had) return [...had];
   for (const [a, b] of [[1, 3], [1, 4], [2, 3], [2, 4], [2, 5], [3, 4], [3, 5], [4, 5]]) for (let f = 0; f <= TOP; f++) for (let g = 0; g <= TOP; g++) {
     if (f && g ? Math.abs(f - g) > 3 : Math.max(f, g) > 4) continue;
     const wide = OPEN[b] + g - OPEN[a] - f;
     if (wide >= 3 && wide <= 17 && scale.includes(mod12(OPEN[a] + f)) && scale.includes(mod12(OPEN[b] + g))) out.push({ spots: [{ s: a, f }, { s: b, f: g }] });
   }
-  return out;
+  known.set(String(scale), out);
+  return [...out];
 }
 /** Thirds and sixths sing, open fourths and fifths are plain, the rest needs a reason. By semitones within the octave. */
 const SWEET = [0.9, 2, 1.2, 0, 0, 0.6, 0.8, 0.5, 0, 0, 0.9, 1.6];
@@ -176,6 +221,8 @@ function move(a: Shape, b: Shape, time: number, apart = false): number {
   if (apart && a.spots.length === 2 && !a.near && !a.bend) {
     // Two voices: they part, close in, or one waits while the other walks. Going the same way together is the exception.
     const under = pitch(b.spots[0]) - pitch(a.spots[0]), leap = (n: number) => [0, 0, 0, 0.4, 0.8, 1.2][Math.abs(n)] ?? 3;
+    const wide = mod12(top(b) - pitch(b.spots[0]));
+    if (d * under > 0 && (wide === 0 || wide === 7) && wide === mod12(top(a) - pitch(a.spots[0]))) return 5; // hollow fifths or octaves in step
     return (d === 0 && under === 0 ? 3 : d === 0 || under === 0 ? 0.25 : d * under < 0 ? 0 : 1.7) + leap(d) + leap(under)
       + (Math.max(0, far - 2) * 0.5) / Math.max(0.5, time) + (sameStrings(a, b) ? 0 : 0.35);
   }
@@ -217,8 +264,36 @@ function solve(all: Onset[], key: Key): Shape[] {
   return out;
 }
 
+/** What gives an amateur away, counted: docs/vocabulary.md has the list. */
+function flaws(all: Onset[], tune: number[], key: Key, home: number): number {
+  let bad = 0, up = 1, box = 1, roots = 0, changes = 0;
+  const five = (key.minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9]).map((n) => mod12(n + key.tonic)), peak = new Map<number, [number, number]>(), bars = new Map<number, string>();
+  all.forEach((o, i) => {
+    const p = tune[i], a = tune[i - 1], b = tune[i + 1], f = Math.floor(o.bar / 4), top = peak.get(f);
+    if (p === undefined) { up = box = 1; return; }
+    if (!top || p > top[0]) peak.set(f, [p, 1]); else if (p === top[0] && a !== p) top[1]++;
+    bars.set(o.bar, `${bars.get(o.bar) ?? ''} ${p}`);
+    if (o.strong === 1) { changes++; if (mod12(p) === o.span.chord.root) roots++; }
+    if (a === undefined) return;
+    const by = p - a, size = Math.abs(by);
+    up = by > 0 && by < 3 ? up + 1 : 1;
+    if (up === 5) bad += 2; // a long climb by step
+    box = size === 2 || size === 3 ? (five.includes(mod12(p)) && five.includes(mod12(a)) ? box + 1 : 1) : 1;
+    if (box === 5) bad += 3; // a pentatonic run
+    if (size > 12) bad += 2;
+    if (!by) bad += 0.5;
+    // A leap out to the edge turns back.
+    if (size > 5 && b !== undefined && Math.abs(p - home) > Math.abs(a - home) && Math.sign(b - p) === Math.sign(by)) bad += 1.5;
+    // The new chord's third, reached by step, is the best sound there is.
+    if (o.strong === 1) bad += size > 0 && size < 3 ? (mod12(p) === chordTones(o.span.chord)[1] ? -0.7 : -0.2) : size > 7 ? 0.8 : 0;
+  });
+  for (const [, n] of peak.values()) bad += Math.max(0, n - 2) * 0.7;
+  if (changes > 2 && roots / changes > 0.4) bad += 2;
+  const said = [...bars.values()];
+  return bad + (said.length - new Set(said).size) * 2 + 3;
+}
 /** Decides a tune's notes: a chord note to start each bar, the same idea from each, and a step into the next bar. */
-function compose(all: Onset[], wish: Wish, key: Key, phrase: (bar: number) => Random, harmony: boolean) {
+function compose(all: Onset[], wish: Wish, key: Key, phrase: (bar: number) => Random, harmony: boolean, told: (bar: number, idea: Idea) => void, seeds: number[]) {
   const home = WHERE[wish.where], low = home - 9, high = Math.min(home + 11, wish.acoustic ? OPEN[5] + NECK : 81);
   const near = (p: number, set: number[], not = -1) => { for (let k = 0; k < 13; k++) for (const q of [p + k, p - k]) if (q >= low && q <= high && q !== not && set.includes(mod12(q))) return q; return p; };
   const isTune = (o?: Onset) => o?.style === 'melody' && !o.shapes.length, starts = (i: number) => i === 0 || all[i - 1].bar !== all[i].bar;
@@ -236,27 +311,53 @@ function compose(all: Onset[], wish: Wish, key: Key, phrase: (bar: number) => Ra
     }
     plan.set(o.bar, was = best);
   });
-  let bar = -1, j = 0, figure = FIGURES[0], last = -1;
+  const draft = (take: number) => {
+    const tune: number[] = [], kinds = new Map<number, Idea>();
+    let bar = -1, j = 0, line: number[] = [], last = -1, lean = false, slips = false, r: Random = () => 0;
+    all.forEach((o, i) => {
+      if (!isTune(o)) { last = -1; return; }
+      const start = plan.get(o.bar)!, tones = chordTones(o.span.chord), scale = scaleFor(o.span.chord, key);
+      if (o.bar !== bar) {
+        bar = o.bar; j = 0; r = random(seeds[bar] + take * 7919);
+        const own = all.filter((x) => x.bar === bar), kind = pick(r, own.length > 3 ? LONG : SHORT);
+        line = idea(kind, start, own.length, o.span.chord, scale, r);
+        kinds.set(bar, kind);
+        slips = kind === 'fall';
+        // Landing late: the note above the target takes the beat, then gives way.
+        lean = own.length > 1 && own[1].last && own[1].span === o.span && r() < 0.3;
+      }
+      const next = all[i + 1], after = all[i + 2], into = (x?: Onset) => (x && x.bar === o.bar + 1 && isTune(x) ? plan.get(x.bar) : undefined);
+      const to = into(next), soon = next?.bar === o.bar && !next.last && !next.strong && next.d <= 0.5 ? into(after) : undefined;
+      let p = start;
+      if (lean && j < 2) p = j ? start : step(start, 1, scale);
+      else if (j) {
+        p = line[j];
+        if (p < low || p > high) p = 2 * start - p;
+        if (!o.strong && !tones.includes(mod12(p)) && !scale.includes(mod12(p)) && p !== start - 1 && !slips) p = step(p, 1, scale);
+        if (last >= 0 && Math.abs(p - last) > 9 && line[j - 1] !== last) p = step(last, Math.sign(p - last) * 3, scale);
+        if (to !== undefined && !o.strong && !o.last && o.d <= 1) {
+          // Into the next bar: around the note from both sides, up from a fret below, or by step from the side the tune is on.
+          const side = last >= to ? 1 : -1, other = scaleFor(next.span.chord, key);
+          p = o.d <= 0.5 && (last === step(to, 1, other) || last === to - 3 || last === to - 2 || r() < 0.35) ? to - 1 : step(to, side, other);
+          if (p === last) p = step(to, -side, other);
+        } else if (soon !== undefined && !o.strong && !o.last && o.d <= 1 && Math.abs(last - soon) <= 7 && last !== step(soon, 1, scale)) p = step(soon, 1, scale); // the first half of going around it
+        else if (o.last) p = near(p, tones.slice(0, r() < 0.3 ? 3 : 2));
+        else if (o.strong || o.d >= 1.5 || (o.d >= 1 && !tones.includes(mod12(p)) && tones.includes(mod12(p - 1)))) p = near(p, tones, last);
+        p = Math.max(low, Math.min(high, p));
+      }
+      last = p; j++; tune[i] = p;
+    });
+    return { tune, kinds };
+  };
+  // Several drafts, and an ear that knows what gives an amateur away. The best one is kept.
+  let best = draft(0), least = flaws(all, best.tune, key, home);
+  for (let k = 1; k < 24 && least > 0; k++) { const d = draft(k), f = flaws(all, d.tune, key, home); if (f < least) { best = d; least = f; } }
+  best.kinds.forEach((kind, i) => told(i, kind));
   all.forEach((o, i) => {
-    if (!isTune(o)) { last = -1; return; }
-    const start = plan.get(o.bar)!, tones = chordTones(o.span.chord), scale = scaleFor(o.span.chord, key);
-    if (o.bar !== bar) { bar = o.bar; j = 0; figure = pick(o.r, FIGURES); if (o.r() < 0.25) figure = figure.map((n) => -n); }
-    const next = all[i + 1], to = next && next.bar === o.bar + 1 && isTune(next) ? plan.get(next.bar) : undefined;
-    let p = start;
-    if (j) {
-      p = step(start, figure[j % figure.length], scale);
-      if (p < low || p > high) p = step(start, -figure[j % figure.length], scale);
-      if (last >= 0 && Math.abs(p - last) > 9) p = step(last, Math.sign(p - last) * 3, scale);
-      if (to !== undefined && !o.strong && !o.last && o.d <= 1) {
-        // Into the next bar by step, from the side the tune is on; now and then from a fret below.
-        const side = last >= to ? 1 : -1, other = scaleFor(next.span.chord, key);
-        p = o.d <= 0.5 && o.r() < 0.25 ? to - 1 : step(to, side, other);
-        if (p === last) p = step(to, -side, other);
-      } else if (o.last) p = near(p, tones.slice(0, o.r() < 0.3 ? 3 : 2));
-      else if (o.strong || o.d >= 1.5 || (o.d >= 1 && !tones.includes(mod12(p)) && tones.includes(mod12(p - 1)))) p = near(p, tones, last);
-      p = Math.max(low, Math.min(high, p));
-    }
-    last = p; j++; o.tune = p;
+    const p = best.tune[i];
+    if (p === undefined) return;
+    const tones = chordTones(o.span.chord);
+    o.tune = p;
     const spots = OPEN.map((_, s) => at(s, p)).filter((x) => x.f >= 0 && x.f <= (wish.acoustic ? NECK : TOP));
     o.shapes = spots.map((x) => ({ spots: [x] }));
     // In a mix, a note the tune rests on may get a second voice under it.
@@ -407,6 +508,7 @@ export function write(song: Song, wish: Wish, was: Bar[], only?: number[]): Bar[
     }
     const p = plan(i);
     out[i].style = p.style;
+    delete out[i].idea;
     out[i].notes = [];
     if (!p.talk) continue;
     if (isDrill(p.style)) {
@@ -431,7 +533,7 @@ export function write(song: Song, wish: Wish, was: Bar[], only?: number[]): Bar[
     });
   }
   if (!onsets.length) return out;
-  compose(onsets, wish, key, phrase, wish.style === 'mix');
+  compose(onsets, wish, key, phrase, wish.style === 'mix', (i, kind) => { out[i].idea = kind; }, out.map((b) => b.seed));
   /** What each string is still sounding, so a voice that waits can ring on instead of being struck again. */
   const held = new Map<number, Note>();
   const shapes = solve(onsets, key);

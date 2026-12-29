@@ -41,7 +41,9 @@ This is a practice app for one player who is rebuilding their guitar skills and 
 | `src/sync.ts`, `src/github.ts` | Likes, requests, routines, and lines sent in by helpers |
 | `src/sw.js` | Offline use |
 
-To write better music, start in `write.ts`: `MIXES` (which kinds of playing follow each other), `RHYTHMS`, `CONTOURS`, and the scores in `fit` and `move`.
+Melodies are built from the groupings in [docs/vocabulary.md](docs/vocabulary.md), never from running a scale or a pentatonic box. Single notes lead the mix; two-note lines have independent voices, because parallel sixths and thirds all the time are not what the player wants.
+
+To write better music, start in `write.ts`: `IDEAS` and `idea` (groupings), `MIXES` (which kinds of playing follow each other), `RHYTHMS`, `CONTOURS`, and the scores in `fit` and `move`.
 
 The earlier app is `classic.html`: `src/main.ts` and the rest of `src/`. It practises recordings, including the player's own. `licks/` holds its seven recorded licks, which `npm run licks` turns into `public/packs/`. The player rejected those licks, so don't add more like them.
 

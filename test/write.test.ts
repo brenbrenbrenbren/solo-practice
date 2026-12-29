@@ -1,7 +1,7 @@
 /** What the app writes has to be playable, fit the chords and fill its bars, for any song. */
 import { describe, expect, test } from 'vitest';
 import { chordTones, guessKey, mod12, OPEN, pitch, readChords, scaleFor, spans } from '../src/play/music';
-import { DRILLS, nudge, otherStrings, random, seedsFor, shifted, write, type Bar, type Wish } from '../src/play/write';
+import { DRILLS, IDEAS, nudge, otherStrings, random, seedsFor, shifted, write, type Bar, type Wish } from '../src/play/write';
 
 const G = { tonic: 7, minor: false };
 const SONGS: [string, number][] = [['G D Em C G D C,D G', 4], ['Am F C E7', 4], ['D D7 G D D Bm A D', 3], ['Ebmaj7 Cm7 Fm7 Bb7', 4], ['F#m7 B7sus4 E/G# Adim', 4], ['1 5 6m 4', 4], ['C', 4], ['Bb5 Db Gbmaj7 Ab', 3]];
@@ -113,7 +113,7 @@ test('two voices mostly move apart, together from apart, or one at a time', () =
   }
   expect(free / (free + same)).toBeGreaterThan(0.75);
 });
-test('a melody says its idea twice, moves mostly by step, and lands', () => {
+test('a melody says its idea twice, keeps its leaps in the minority, and lands', () => {
   let steps = 0, all = 0, landed = 0, ends = 0;
   for (const seed of [1, 2, 3, 4, 5, 6]) {
     const { line } = made('G D Em C G Am D G', 4, { style: 'melody', acoustic: true }, seed), shape = (b: Bar) => b.notes.map((n) => n.at % 4);
@@ -122,8 +122,24 @@ test('a melody says its idea twice, moves mostly by step, and lands', () => {
     p.slice(1).forEach((x, i) => { all++; if (Math.abs(x - p[i]) <= 4) steps++; expect(Math.abs(x - p[i])).toBeLessThanOrEqual(14); });
     ends++; if ([7, 11, 2].includes(mod12(p[p.length - 1]))) landed++;
   }
-  expect(steps / all).toBeGreaterThan(0.7);
+  expect(steps / all).toBeGreaterThan(0.6);
   expect(landed).toBe(ends);
+});
+test('a melody is built from ideas, not from running up and down a scale', () => {
+  let notes = 0, runs = 0, five = 0;
+  const seen = new Set<string>();
+  for (let seed = 0; seed < 60; seed++) for (const busy of [2, 3] as const) {
+    const { line } = made('G D Em C G Am D G', 4, { style: 'melody', busy, acoustic: true }, seed);
+    line.forEach((b) => { expect(b.idea! in IDEAS).toBe(true); seen.add(b.idea!); });
+    const p = line.flatMap((b) => b.notes).map((n) => pitch(n.spots[0]));
+    notes += p.length;
+    let way = 0, long = 1;
+    p.slice(1).forEach((x, i) => { const w = Math.sign(x - p[i]); long = w && w === way ? long + 1 : 2; way = w; if (long === 5) runs++; });
+    for (let i = 0; i + 6 <= p.length; i++) { const w = p.slice(i, i + 6).map((x) => mod12(x - 7)), gaps = p.slice(i + 1, i + 6).map((x, k) => Math.abs(x - p[i + k])); if (w.every((x) => [0, 2, 4, 7, 9].includes(x)) && gaps.every((g) => g === 2 || g === 3)) five++; }
+  }
+  expect(seen.size).toBe(Object.keys(IDEAS).length);
+  expect(runs / notes).toBeLessThan(0.025);
+  expect(five / notes).toBeLessThan(0.025);
 });
 test('the mix has single notes as well as pairs', () => {
   let one = 0, two = 0;

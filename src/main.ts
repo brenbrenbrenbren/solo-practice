@@ -1632,6 +1632,10 @@ async function start() {
       for (const l of licks) if ((known.get(l.id) ?? -1) < (l.updated ?? 0)) sync.sendLick(l, songOf(l));
     },
   });
+  if ('serviceWorker' in navigator && window.top === window) {
+    navigator.serviceWorker.addEventListener('message', (e) => e.ports[0]?.postMessage('fine')); // or the page is taken for an old one and reloaded
+    navigator.serviceWorker.startMessages();
+  }
   if ('serviceWorker' in navigator && window.top === window && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 void start();
