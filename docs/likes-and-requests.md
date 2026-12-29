@@ -56,7 +56,7 @@ Add `line` to a request and it appears in the app under My lines, "Made for you"
 ```
 
 - `chords`: a space starts a new bar, a comma puts two chords in one bar.
-- `beats` is 4 or 3. `wish`, `tempo` and `title` are optional. Styles: `mix`, `sixths`, `thirds`, `steel`, `melody`, `open`, `arpeggio`, `scale`, `skip`, `approach`. `busy` is 1 to 3, `where` is `low`, `middle` or `high`.
+- `beats` is 4 or 3. `wish`, `tempo` and `title` are optional. Styles: `mix`, `melody`, `voices`, `sixths`, `thirds`, `steel`, `open`, `arpeggio`, `scale`, `skip`, `approach`. `busy` is 1 to 3, `where` is `low`, `middle` or `high`.
 - `notes` is optional. Without it the app writes the line, the same one every time for the same `seed` (a number). With it, exactly those notes are used. `at` and `d` are beats from the start of the line and how long; `s` is the string, 0 for low E to 5 for high E; `f` is the fret. A note may have `how` (`slide`, `hammer`, `pull`), `scoop` (frets), `bend` (semitones, on the first spot) and `ring`.
 - The line moves into whichever key the player is using.
 

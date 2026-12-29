@@ -10,6 +10,30 @@ type Touch = 'full' | 'soft';
 let ctx: AudioContext | null = null, out: AudioNode, sides: Record<'line' | 'band', AudioNode>;
 const loaded = new Map<string, AudioBuffer>(), coming = new Map<string, Promise<void>>(), starts = new Map<string, number>();
 
+/** The device has put the sound to sleep and only another tap can wake it. */
+export class Asleep extends Error {}
+/**
+ * Call it from the tap itself. An iPhone keeps a page silent until a sound starts inside a tap, and puts it back to sleep after a
+ * call, a lock or another app's audio.
+ */
+function wake() {
+  const c = open();
+  if (c.state !== 'running') void c.resume().catch(() => {});
+  const tick = new AudioBufferSourceNode(c, { buffer: new AudioBuffer({ length: 1, sampleRate: c.sampleRate }) });
+  tick.connect(c.destination);
+  tick.start();
+}
+/** Waits until the clock really runs. If it won't, the next tap gets a new one. */
+async function awake() {
+  const c = ctx!, was = c.currentTime;
+  for (let i = 0; i < 40; i++) {
+    if (c.state === 'running' && c.currentTime > was) return;
+    if (i === 10 && c.state !== 'running') void c.resume().catch(() => {});
+    await new Promise((ok) => { setTimeout(ok, 50); });
+  }
+  if (ctx === c) { ctx = null; live = []; void c.close().catch(() => {}); }
+  throw new Asleep();
+}
 function open() {
   if (ctx) return ctx;
   const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
@@ -31,14 +55,20 @@ function recorded(p: Spot): Spot {
   return q.f > 19 ? { s: q.s, f: 19 } : q;
 }
 const nameOf = (p: Spot, touch: Touch) => { const q = recorded(p); return `s${q.s}-f${q.f}-${touch}`; };
+const files = new Map<string, Promise<ArrayBuffer | null>>();
+async function get(name: string) {
+  const r = await fetch(new URL(`./guitar/${name}.mp3`, document.baseURI));
+  if (!r.ok) throw new Error(`guitar ${r.status}`);
+  return r.arrayBuffer();
+}
 function fetchOne(name: string): Promise<void> {
   if (loaded.has(name)) return Promise.resolve();
   let p = coming.get(name);
   if (!p) {
     p = (async () => {
-      const r = await fetch(new URL(`./guitar/${name}.mp3`, document.baseURI));
-      if (!r.ok) throw new Error(`guitar ${r.status}`);
-      const b = await open().decodeAudioData(await r.arrayBuffer()), x = b.getChannelData(0);
+      const early = await files.get(name);
+      files.delete(name);
+      const b = await open().decodeAudioData(early ?? await get(name)), x = b.getChannelData(0);
       let i = 0; // decoders put different amounts of silence in front
       while (i < x.length && Math.abs(x[i]) < 0.004) i++;
       starts.set(name, Math.max(0, i / b.sampleRate - 0.003));
@@ -48,13 +78,23 @@ function fetchOne(name: string): Promise<void> {
   }
   return p;
 }
-/** Loads just the strings and frets this plan needs. Forgets old ones when there are many, to spare an iPad's memory. */
-async function load(plan: Plan) {
+/** The recordings a plan is made of. */
+function needs(plan: Plan) {
   const need = new Set<string>();
   for (const n of plan.notes) for (const [i, p] of n.spots.entries()) need.add(nameOf(i === 0 && n.bend ? { s: p.s, f: p.f + n.bend } : p, touchOf(n)));
   for (const s of plan.spans) for (const p of shape(s)) need.add(nameOf(p, 'soft'));
+  return need;
+}
+/** Loads just the strings and frets this plan needs. Forgets old ones when there are many, to spare an iPad's memory. */
+async function load(plan: Plan) {
+  const need = needs(plan);
   if (loaded.size > 110) for (const k of loaded.keys()) if (!need.has(k)) { loaded.delete(k); if (loaded.size < 60) break; }
-  await Promise.all([...need].map(fetchOne));
+  await Promise.all([...need].map((n) => fetchOne(n).catch(() => fetchOne(n))));
+}
+/** Fetches a line's sounds before they are asked for, so Play answers at once. It needs no tap: nothing is opened or heard. */
+export function ready(plan: Plan) {
+  if (files.size > 120) files.clear();
+  for (const n of needs(plan)) if (!loaded.has(n) && !files.has(n)) files.set(n, get(n).catch(() => { files.delete(n); return null; }));
 }
 
 type Side = 'line' | 'band';
@@ -144,8 +184,8 @@ let round: (n: number) => Plan | null = () => null;
 export async function play(plan: Plan, onRound: (n: number) => Plan | null, from = plan.loop[0]) {
   stop();
   const mine = ++request;
-  void open().resume();
-  await load(plan);
+  wake();
+  await Promise.all([load(plan), awake()]);
   if (mine !== request) return;
   round = onRound;
   const beat = 60 / plan.tempo, count = plan.mode === 'band' ? plan.beats : 0, start = ctx!.currentTime + 0.08;
@@ -210,8 +250,8 @@ export function place(): number | null {
 }
 /** One note, when it is tapped or changed. */
 export async function hear(n: Note) {
-  void open().resume();
+  wake();
   const p: Plan = { notes: [n], spans: [], beats: 4, loop: [n.at, n.at + 4], tempo: 80, mode: 'line', feel: 'held' };
-  await load(p);
+  await Promise.all([load(p), awake()]);
   leadHits(p)[0]?.run(ctx!.currentTime + 0.02, 0.75);
 }

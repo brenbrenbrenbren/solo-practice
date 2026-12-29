@@ -19,6 +19,7 @@ This is a practice app for one player who is rebuilding their guitar skills and 
 4. **Guitar tab always**, with chords written above it at the beat where they change.
 5. **One real guitar.** The sound is Meta Steel Guitar (CC0): every string and fret recorded on its own. Play the exact string and fret in the tab. Never bend, stretch, glide or pitch-shift a recording, and add no artificial room. Hammer-ons and slides are the soft recording without its pick.
    The line must stand out as separate notes: the band stays at least 10 dB under it and plays at most twice a bar unless asked.
+   On an iPhone sound must start inside the tap (`wake` in `sound.ts`), and the page always comes from the network first (`src/sw.js`): an old page asks for recordings that are gone.
 6. **You probably can't hear.** Don't call a sound good because it measures well. The player's ear decides.
 7. **Keep it legal.** No audio taken from streaming services or YouTube. Link to published tabs, never copy them.
 8. **This repository is public.** Never commit personal details, conversations, likes, or music the player owns or bought.

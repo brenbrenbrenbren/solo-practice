@@ -5,7 +5,7 @@ import { DRILLS, nudge, otherStrings, random, seedsFor, shifted, write, type Bar
 
 const G = { tonic: 7, minor: false };
 const SONGS: [string, number][] = [['G D Em C G D C,D G', 4], ['Am F C E7', 4], ['D D7 G D D Bm A D', 3], ['Ebmaj7 Cm7 Fm7 Bb7', 4], ['F#m7 B7sus4 E/G# Adim', 4], ['1 5 6m 4', 4], ['C', 4], ['Bb5 Db Gbmaj7 Ab', 3]];
-const STYLES: Wish['style'][] = ['mix', 'sixths', 'thirds', 'steel', 'melody', 'open', ...DRILLS];
+const STYLES: Wish['style'][] = ['mix', 'voices', 'sixths', 'thirds', 'steel', 'melody', 'open', ...DRILLS];
 const made = (text: string, beats: number, w: Partial<Wish>, seed = 1) => {
   const bars = readChords(text, G).bars, key = guessKey(bars), song = { bars, key, beats };
   const wish: Wish = { style: 'mix', busy: 2, where: 'middle', room: false, ...w };
@@ -101,6 +101,35 @@ test('notes move by hand along the scale and across the strings', () => {
   expect(pitch(nudge(n, 1, c, G).spots[0])).toBe(OPEN[3] + 5);
   expect(pitch(otherStrings(n, -1).spots[0])).toBe(OPEN[3] + 4);
   expect(otherStrings({ ...n, spots: [{ s: 5, f: 4 }] }, 1).spots[0].s).toBe(5);
+});
+/** The two voices each time either moves: what each string group did. */
+test('two voices mostly move apart, together from apart, or one at a time', () => {
+  let same = 0, free = 0;
+  for (const [text, beats] of SONGS) for (const seed of [1, 2, 3, 4]) for (const b of made(text, beats, { style: 'voices', acoustic: true }, seed).line) {
+    const times = [...new Set(b.notes.map((n) => n.at))].sort((x, y) => x - y);
+    const at = (t: number) => b.notes.filter((n) => n.at <= t + 1e-6 && n.at + n.d > t + 1e-6).map((n) => pitch(n.spots[0])).sort((x, y) => x - y);
+    for (const t of times) expect(at(t), `${text} ${t}`).toHaveLength(2);
+    times.slice(1).forEach((t, i) => { const [a, c] = at(times[i]), [d, e] = at(t); if ((d - a) * (e - c) > 0) same++; else free++; });
+  }
+  expect(free / (free + same)).toBeGreaterThan(0.75);
+});
+test('a melody says its idea twice, moves mostly by step, and lands', () => {
+  let steps = 0, all = 0, landed = 0, ends = 0;
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const { line } = made('G D Em C G Am D G', 4, { style: 'melody', acoustic: true }, seed), shape = (b: Bar) => b.notes.map((n) => n.at % 4);
+    expect(shape(line[0])).toEqual(shape(line[1]));
+    const p = line.flatMap((b) => b.notes).map((n) => { expect(n.spots).toHaveLength(1); return pitch(n.spots[0]); });
+    p.slice(1).forEach((x, i) => { all++; if (Math.abs(x - p[i]) <= 4) steps++; expect(Math.abs(x - p[i])).toBeLessThanOrEqual(14); });
+    ends++; if ([7, 11, 2].includes(mod12(p[p.length - 1]))) landed++;
+  }
+  expect(steps / all).toBeGreaterThan(0.7);
+  expect(landed).toBe(ends);
+});
+test('the mix has single notes as well as pairs', () => {
+  let one = 0, two = 0;
+  for (let s = 0; s < 40; s++) for (const b of made('G D Em C', 4, { acoustic: true }, s).line) for (const t of new Set(b.notes.map((n) => n.at))) if (b.notes.filter((n) => n.at === t).flatMap((n) => n.spots).length > 1) two++; else one++;
+  expect(one).toBeGreaterThan(two);
+  expect(two).toBeGreaterThan(one * 0.15);
 });
 test('it does not repeat itself', () => {
   const seen = new Set<string>();

@@ -1,6 +1,6 @@
 # Solo practice
 
-A personal practice app for guitar. Type a song's chords and it writes something good to play over them, as tab: sixths, thirds, pedal steel moves, melodies, ringing chords, and finger practice (arpeggios, scales, string skips, approach notes). Everything can be changed: the key, on a roller; the tempo; how busy it is; any bar; any note. A recorded steel-string acoustic plays the line and a quiet band. Guided practice follows how cleanly you play.
+A personal practice app for guitar. Type a song's chords and it writes something good to play over them, as tab: melodies, two independent voices, sixths, thirds, pedal steel moves, ringing chords, and finger practice (arpeggios, scales, string skips, approach notes). Everything can be changed: the key, on a roller; the tempo; how busy it is; any bar; any note. A recorded steel-string acoustic plays the line and a quiet band. Guided practice follows how cleanly you play.
 
 `classic.html` is the earlier app, for practising recordings, with swiping, routines and videos.
 

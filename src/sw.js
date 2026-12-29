@@ -4,18 +4,34 @@ const MUSIC = 'music-1';
 const FILES = __FILES__;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', ...FILES])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', ...FILES].map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith('solo-practice-') && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((all) => Promise.all(all.map(refresh))),
   );
+});
+/** A page from before this version may ask for files that are gone. Pages that can look after themselves answer; the rest are reloaded. */
+const refresh = (page) => new Promise((done) => {
+  const line = new MessageChannel(), t = setTimeout(() => { page.navigate(page.url).catch(() => {}); done(); }, 1500); // not awaited: the new page waits for this worker
+  line.port1.onmessage = () => { clearTimeout(t); done(); };
+  page.postMessage('updated', [line.port2]);
 });
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // The page itself comes from the network when there is one, so an update shows the first time it is opened.
+  if (e.request.mode === 'navigate') {
+    const kept = () => caches.match(e.request, { ignoreSearch: true, ignoreVary: true });
+    const net = fetch(e.request.url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r; });
+    const slow = new Promise((ok) => { setTimeout(ok, 3000); }).then(kept).then((hit) => hit ?? net);
+    e.respondWith(Promise.race([net, slow]).catch(() => kept().then((hit) => hit ?? Response.error())));
+    return;
+  }
   const saved = () => caches.match(e.request, { ignoreSearch: true, ignoreVary: true });
   const fresh = (to) => fetch(e.request).then((r) => {
     if (r.status === 200) { const copy = r.clone(); e.waitUntil(caches.open(to).then((c) => c.put(e.request, copy))); }

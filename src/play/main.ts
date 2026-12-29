@@ -31,10 +31,11 @@ const IDEAS: [string, string, string, number, number][] = [
   ['Country soul', 'A C#m D E A F#m Bm,E A', 'A', 4, 76],
   ['Borrowed minor four', 'E E7 A Am E B A,B E', 'E', 4, 70],
 ];
-const STYLES: [Wish['style'], string][] = [['mix', 'Mix'], ['sixths', 'Sixths'], ['thirds', 'Thirds'], ['steel', 'Steel moves'], ['melody', 'Melody'], ['open', 'Ringing chords'],
+const STYLES: [Wish['style'], string][] = [['mix', 'Mix'], ['melody', 'Melody'], ['voices', 'Two voices'], ['sixths', 'Sixths'], ['thirds', 'Thirds'], ['steel', 'Steel moves'], ['open', 'Ringing chords'],
   ['arpeggio', 'Arpeggios'], ['scale', 'Scales'], ['skip', 'String skips'], ['approach', 'Approach notes']];
 const named = (s: string) => STYLES.find(([v]) => v === s)?.[1] ?? '';
 const TEACH: Record<Style, string> = {
+  voices: 'Two voices: one note waits while the other walks, or they move apart and close in. Let the waiting note ring.',
   sixths: 'Sixths: two strings with one skipped between. Keep both ringing and slide the shape.',
   thirds: 'Thirds: neighbouring strings. Aim for both notes to start and stop together.',
   steel: 'Steel move: the lower note rises into the chord, by hammer-on or bend, while the upper one holds perfectly still.',
@@ -103,7 +104,7 @@ const seg = (label: string, act: string, all: [string, string][]) => `<div class
 const menu = $<HTMLDialogElement>('#menu');
 menu.innerHTML = `<div class="head"><button class="big" data-do="session">Practice</button><button class="big" data-do="shelf" id="shelf"></button><button class="quiet" data-do="shut">Done</button></div>
   <h3>Write me</h3>
-  <div class="chips" role="group" aria-label="What to play">${STYLES.map(([s, t], i) => `${i === 6 ? '</div><h3>For my fingers</h3><div class="chips" role="group" aria-label="For my fingers">' : ''}<button data-do="style" data-v="${s}">${t}</button>`).join('')}</div>
+  <div class="chips" role="group" aria-label="What to play">${STYLES.map(([s, t], i) => `${i === 7 ? '</div><h3>For my fingers</h3><div class="chips" role="group" aria-label="For my fingers">' : ''}<button data-do="style" data-v="${s}">${t}</button>`).join('')}</div>
   <h3>How</h3>
   <div class="rows">${seg('How many notes', 'busy', [['1', 'Few notes'], ['2', 'Some'], ['3', 'Many']])}${seg('Where on the neck', 'where', [['low', 'Low'], ['middle', 'Middle'], ['high', 'High']])}
   <button class="flip" data-do="acoustic" id="acoustic">Acoustic, no bends</button><button class="flip" data-do="room" id="room">Leave room for a singer</button></div>
@@ -159,7 +160,7 @@ reel.addEventListener('click', (e) => { if (dragged) e.stopPropagation(); });
 reel.addEventListener('keydown', (e) => { const by = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (by) { e.preventDefault(); e.stopPropagation(); moveKey(by); } });
 addEventListener('resize', () => rollTo(line.key));
 
-const silent = () => toast('The guitar didn’t load. Check your connection and try again.');
+const silent = (e?: unknown) => toast(e instanceof sound.Asleep ? 'The sound was asleep. Tap Play again.' : 'The guitar didn’t load. Check your connection and try again.');
 
 const press = (q: string, on: (v: string) => boolean) => document.querySelectorAll<HTMLElement>(q).forEach((b) => b.setAttribute('aria-pressed', String(on(b.dataset.v ?? ''))));
 function paint() {
@@ -190,7 +191,10 @@ function paint() {
   sheet.set({ bars: line.bars, spans: allSpans(), key: line.key, beats: line.beats, bar, note, loop });
   tools();
   playButton();
+  clearTimeout(soon);
+  soon = window.setTimeout(() => sound.ready(plan()), 250);
 }
+let soon = 0;
 function playButton() {
   const on = sound.isPlaying();
   if ($('#go').dataset.on === String(on)) return;
@@ -333,7 +337,7 @@ let session: { steps: Step[]; i: number; clean: number; missed: number; was: str
 function plan5(): Step[] {
   const due = (all: Style[]) => [...all].sort((a, b) => need(b) - need(a)), days = (s: Style) => (skills[s] ? Math.min(14, (Date.now() - skills[s]!.at) / 864e5) : 14);
   const need = (s: Style) => 100 - paceOf(s) + days(s) * 3 + Math.random() * 6;
-  const [one, two] = due(DRILLS), [shape, other] = due(['sixths', 'thirds', 'steel', 'open']);
+  const [one, two] = due(DRILLS), [shape, other] = due(['voices', 'sixths', 'thirds', 'steel', 'open']);
   return [
     { style: one, busy: 2, mode: 'both', why: 'Warm up slowly.' }, { style: shape, busy: 2, mode: 'both', why: 'Two notes at once.' },
     { style: two, busy: paceOf(two) > 90 ? 3 : 2, mode: 'both', why: 'Fingers again, a new way.' }, { style: other, busy: 2, mode: 'both', why: 'A new shape.' },
@@ -409,7 +413,7 @@ async function stow() {
 async function play() {
   if (sound.isPlaying()) { halt(); return paint(); }
   $('#go').classList.add('wait');
-  try { await sound.play(plan(), round, !loop && bar !== null ? bar * line.beats : undefined); since = Date.now(); void stow(); } catch { silent(); }
+  try { await sound.play(plan(), round, !loop && bar !== null ? bar * line.beats : undefined); since = Date.now(); void stow(); } catch (e) { silent(e); }
   $('#go').classList.remove('wait');
   playButton();
 }
@@ -509,5 +513,10 @@ void sync.connect({
   requests: (all) => { gifts = all.flatMap((r) => (r.line ? gift(r.id, r.text, r.at, r.line) ?? [] : [])); paint(); },
   routines: () => {}, videos: () => {}, licks: () => {},
 }).catch(() => {});
+if ('serviceWorker' in navigator && !framed && import.meta.env.PROD) {
+  // Answers the service worker, so an update never reloads the page while someone is playing.
+  navigator.serviceWorker.addEventListener('message', (e) => e.ports[0]?.postMessage('fine'));
+  navigator.serviceWorker.startMessages();
+}
 if ('serviceWorker' in navigator && !framed && import.meta.env.PROD) navigator.serviceWorker.register('./sw.js').catch(() => {});
 paint();
