@@ -1,0 +1,15 @@
+node_modules/
+dist/
+test-output/
+.DS_Store
+*.log
+*.mp3
+*.m4a
+*.wav
+*.flac
+*.aif
+*.aiff
+!public/packs/**
+__pycache__/
+d/
+!licks/**

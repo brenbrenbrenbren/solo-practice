@@ -1,0 +1,26 @@
+{
+  "name": "solo-practice",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "licks": "uv run --with-requirements tools/licks/requirements.txt tools/licks/build.py",
+    "test:unit": "vitest run",
+    "test:browser": "npm run build && node scripts/test-browser.mjs",
+    "test": "npm run test:unit && npm run test:browser",
+    "publish-site": "npm test && node scripts/publish.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@coderline/alphatab": "^1.9.0",
+    "@fontsource/familjen-grotesk": "^6.0.1",
+    "@fontsource/libre-caslon-condensed": "^6.0.1"
+  }
+}

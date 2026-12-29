@@ -1,0 +1,53 @@
+{
+ "id": "sweet-side",
+ "title": "The sweet side",
+ "player": "GuitarJam dataset guitarist (Julian-br), improvised on a Fender Stratocaster",
+ "source": "https://huggingface.co/datasets/Julian-br/GuitarJam",
+ "clip": "train/095.wav",
+ "clip_start_seconds": 8.242,
+ "licence": "CC0 1.0",
+ "tempo": 78.0,
+ "beats_per_bar": 4,
+ "bars": 3,
+ "key": "G",
+ "bar_starts": [
+  0.0,
+  3.077,
+  6.154
+ ],
+ "length_seconds": 9.2308,
+ "chords": [
+  "G:4",
+  "G:4",
+  "G:4"
+ ],
+ "chords_note": "The recording is guitar alone. One home chord is my suggestion, not what was played.",
+ "notes_format": "[start s, length s, string 0=low E..5=high e, fret, bend semitones, technique]",
+ "tab_status": "DRAFT, worked out from the audio by software. Pitches fit the recording in 96% of sounding frames; strings and frets are a sensible choice, not what the player was seen doing. Bend sizes under a half step are marked as curls. Bar lines are inferred from a very steady tempo, not annotated.",
+ "teaches": "Bend into the long notes and release slowly, so a simple line sounds like singing.",
+ "sound": "Direct recording through a neural capture of a Magnatone Super 59 tube amp and a measured Vox cabinet, same settings for every lick",
+ "skill": "melody",
+ "by": "Improvised on a Stratocaster",
+ "credit": "GuitarJam by Julian-br: one guitarist improvising on a Fender Stratocaster (CC0), played back through a captured tube amp.",
+ "notes": [
+  [0.796, 0.163, 5, 12, 0, ""],
+  [1.22, 0.29, 5, 10, 0, ""],
+  [1.609, 0.116, 5, 12, 0, ""],
+  [1.957, 1.016, 5, 13, 2, ""],
+  [3.124, 0.075, 5, 14, 0, ""],
+  [3.2, 0.093, 5, 13, 0, "pull-off"],
+  [3.293, 0.157, 5, 12, 0, "pull-off"],
+  [3.536, 0.296, 5, 10, 0, ""],
+  [3.902, 0.331, 4, 10, 0, ""],
+  [4.279, 1.027, 4, 10, 2, ""],
+  [5.464, 0.633, 4, 10, 1, "release"],
+  [6.201, 0.406, 4, 8, 0, ""],
+  [6.607, 0.795, 4, 8, 0, "vibrato"],
+  [7.431, 0.134, 4, 5, 0, ""],
+  [7.577, 0.064, 4, 4, 0, ""],
+  [7.64, 0.447, 3, 4, 0, ""],
+  [8.151, 0.354, 3, 7, 0, ""],
+  [8.505, 0.354, 3, 9, 0, ""],
+  [8.865, 0.174, 4, 8, 0, ""]
+ ]
+}

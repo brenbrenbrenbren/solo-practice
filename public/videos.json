@@ -1,0 +1,546 @@
+[
+ {
+  "id": "grappelli-minor-swing-on-guitar",
+  "video": "IgrX0752GJM",
+  "start": 0,
+  "player": "Stéphane Grappelli, played on guitar by Daniel Beja",
+  "title": "Grappelli's 1937 Minor Swing violin solo, on guitar",
+  "instrument": "violin",
+  "skills": [
+   "arpeggio",
+   "changes",
+   "melody"
+  ],
+  "why": "A great violin solo already moved to guitar. Learn how each phrase outlines the chord under it.",
+  "level": "solo",
+  "channel": "Daniel Beja Music",
+  "tab": {
+   "kind": "guitar tab",
+   "url": "https://www.guitarsession.fr/mini-lecons/solo-de-grappelli-sur-minor-swing-a-la-guitare/",
+   "note": "Free PDF and Guitar Pro file. The page is in French and asks for a name and email.",
+   "slow_video": "vi10rCh73j8"
+  }
+ },
+ {
+  "id": "clements-lonesome-fiddle-blues-guitar",
+  "video": "loz__OYcEpk",
+  "start": 0,
+  "player": "Tune by Vassar Clements, guitar lesson by musiciansworkshop",
+  "title": "Lonesome Fiddle Blues, on guitar",
+  "instrument": "violin",
+  "skills": [
+   "position",
+   "speed",
+   "melody"
+  ],
+  "why": "A minor-key fiddle tune worked out for guitar, fast and slow. The lesson title says it includes tab.",
+  "level": "short",
+  "channel": "musiciansworkshop"
+ },
+ {
+  "id": "baker-jerusalem-ridge-guitar",
+  "video": "_daQIyZRaQA",
+  "start": 0,
+  "player": "Tune by Bill Monroe and Kenny Baker, guitar lesson by Country Guitar Online",
+  "title": "Jerusalem Ridge, on guitar",
+  "instrument": "violin",
+  "skills": [
+   "position",
+   "melody"
+  ],
+  "why": "A dark, winding fiddle tune that moves well beyond stock bluegrass phrases.",
+  "level": "long",
+  "channel": "Country Guitar Online",
+  "tab": {
+   "kind": "guitar tab",
+   "url": "https://countryguitaronline.com/jerusalem-ridge-guitar-lesson/",
+   "note": "The tab download is on the lesson page."
+  }
+ },
+ {
+  "id": "baker-grassy-fiddle-blues",
+  "video": "t1IKLxQhtZc",
+  "start": 0,
+  "player": "Kenny Baker",
+  "title": "Grassy Fiddle Blues",
+  "instrument": "violin",
+  "skills": [
+   "melody",
+   "bends"
+  ],
+  "why": "Smooth bluegrass blues from one of the style's cleanest players.",
+  "level": "solo",
+  "channel": "uronthehill",
+  "tab": {
+   "kind": "notation, not guitar tab",
+   "url": "https://www.petemartin.info/fiddle-transcriptions.html",
+   "note": "Pete Martin’s written-out version, in standard notation."
+  }
+ },
+ {
+  "id": "contreras-lonesome-boy",
+  "video": "WQ9ilRMYQSI",
+  "start": 0,
+  "player": "Billy Contreras",
+  "title": "Lonesome Boy",
+  "instrument": "violin",
+  "skills": [
+   "changes",
+   "melody"
+  ],
+  "why": "Listen for how a Nashville fiddler bends jazz ideas into a country sound.",
+  "level": "solo",
+  "channel": "Bopflix"
+ },
+ {
+  "id": "contreras-creative-strings",
+  "video": "xU9McIK65FE",
+  "start": 0,
+  "player": "Billy Contreras",
+  "title": "Live at Creative Strings Workshop",
+  "instrument": "violin",
+  "skills": [
+   "changes",
+   "chromatic"
+  ],
+  "why": "Pick one surprising phrase and find it on the neck by ear.",
+  "level": "solo",
+  "channel": "Christian Howes"
+ },
+ {
+  "id": "anger-eight-paths",
+  "video": "HxXwBrPfnBE",
+  "start": 0,
+  "player": "Darol Anger",
+  "title": "Eight ways into improvising on violin",
+  "instrument": "violin",
+  "skills": [
+   "melody",
+   "changes"
+  ],
+  "why": "Take one of the eight approaches and make it yours before moving to the next.",
+  "level": "long",
+  "channel": "Darol Anger"
+ },
+ {
+  "id": "apneseth-lokk",
+  "video": "dE9fLfuFIb8",
+  "start": 0,
+  "player": "Erlend Apneseth Trio",
+  "title": "Lokk, on Hardanger fiddle",
+  "instrument": "violin",
+  "skills": [
+   "space",
+   "double-stops"
+  ],
+  "why": "Listen for the ringing sympathetic strings and how much is left unplayed.",
+  "level": "solo",
+  "channel": "Hubro Records"
+ },
+ {
+  "id": "raghallaigh-gloaming",
+  "video": "jsvf6I62JWg",
+  "start": 0,
+  "player": "Caoimhín Ó Raghallaigh",
+  "title": "From The Gloaming",
+  "instrument": "violin",
+  "skills": [
+   "space",
+   "melody"
+  ],
+  "why": "Listen for tone and patience rather than notes.",
+  "level": "solo",
+  "channel": "The Gloaming"
+ },
+ {
+  "id": "hayes-solo-nyc",
+  "video": "eYy_svE98Cw",
+  "start": 0,
+  "player": "Martin Hayes",
+  "title": "Solo fiddle at the Irish Arts Center",
+  "instrument": "violin",
+  "skills": [
+   "melody",
+   "space"
+  ],
+  "why": "Famous for letting a simple tune breathe; copy the phrasing, not the ornaments.",
+  "level": "solo",
+  "channel": "anthonypepitoneVideo"
+ },
+ {
+  "id": "bird-one-man-orchestra",
+  "video": "TrwaDlrXB6w",
+  "start": 0,
+  "player": "Andrew Bird",
+  "title": "A one-man orchestra with violin and loops",
+  "instrument": "violin",
+  "skills": [
+   "space",
+   "melody"
+  ],
+  "why": "Plucked and bowed layers built into a song part, good for backing a singer.",
+  "level": "solo",
+  "channel": "TED"
+ },
+ {
+  "id": "carter-see-see-rider",
+  "video": "KI7NrmTqjn8",
+  "start": 0,
+  "player": "Regina Carter",
+  "title": "See See Rider, live",
+  "instrument": "violin",
+  "skills": [
+   "bends",
+   "melody"
+  ],
+  "why": "An old blues sung on the violin: slides and vocal phrasing over stock licks.",
+  "level": "solo",
+  "channel": "WNYC"
+ },
+ {
+  "id": "howes-blues-live",
+  "video": "kOOnkNT9SYc",
+  "start": 0,
+  "player": "Christian Howes",
+  "title": "Blues violin improvisation, live",
+  "instrument": "violin",
+  "skills": [
+   "changes",
+   "bends"
+  ],
+  "why": "A jazz player on a blues; notice where the lines leave the blues scale.",
+  "level": "solo",
+  "channel": "Christian Howes"
+ },
+ {
+  "id": "driessen-five-string",
+  "video": "kNwmwxhkFZE",
+  "start": 0,
+  "player": "Casey Driessen",
+  "title": "Playing and chopping a five-string fiddle",
+  "instrument": "violin",
+  "skills": [
+   "speed",
+   "double-stops"
+  ],
+  "why": "The bow becomes a drum kit; the chop is a useful sound behind singers.",
+  "level": "short",
+  "channel": "BaehrTracks"
+ },
+ {
+  "id": "haas-jonsson-ormen",
+  "video": "GSxy9WWymo0",
+  "start": 0,
+  "player": "Brittany Haas and Lena Jonsson",
+  "title": "Ormen (The Snake)",
+  "instrument": "violin",
+  "skills": [
+   "double-stops",
+   "melody"
+  ],
+  "why": "Two fiddles from American and Swedish traditions; learn either part.",
+  "level": "solo",
+  "channel": "Brittany Haas"
+ },
+ {
+  "id": "haas-half-past-four",
+  "video": "PH37mQKuiC8",
+  "start": 0,
+  "player": "Live from Here",
+  "title": "Drunk at Night / Brannvinspolska / Half Past Four",
+  "instrument": "violin",
+  "skills": [
+   "melody",
+   "speed"
+  ],
+  "why": "Old-time and Swedish tunes in one set; steal the change of groove between them.",
+  "level": "solo",
+  "channel": "Live from Here | Radio Heartland"
+ },
+ {
+  "id": "hargreaves-alvalek",
+  "video": "eHOWvkLW7Yc",
+  "start": 0,
+  "player": "Alex Hargreaves",
+  "title": "Alvalek / Forskarlen",
+  "instrument": "violin",
+  "skills": [
+   "melody",
+   "changes"
+  ],
+  "why": "A bluegrass and jazz fiddler on Nordic tunes; a long way from stock bluegrass.",
+  "level": "solo",
+  "channel": "Live from Here with Chris Thile | Radio Heartland"
+ },
+ {
+  "id": "kittel-boxing-reels",
+  "video": "hFII8qlU-eM",
+  "start": 0,
+  "player": "Jeremy Kittel",
+  "title": "The Boxing Reels, with Kittel & Co.",
+  "instrument": "violin",
+  "skills": [
+   "speed",
+   "changes"
+  ],
+  "why": "Fast playing with modern harmony under it.",
+  "level": "solo",
+  "channel": "Elderly Instruments"
+ },
+ {
+  "id": "faiella-double-stops",
+  "video": "fcKI9ZxXkqw",
+  "start": 0,
+  "player": "Liz Faiella",
+  "title": "Adding double stops to fiddle tunes",
+  "instrument": "violin",
+  "skills": [
+   "double-stops",
+   "thirds"
+  ],
+  "why": "A practical way to thicken a melody you already know.",
+  "level": "short",
+  "channel": "Liz Faiella"
+ },
+ {
+  "id": "martin-behind-singer",
+  "video": "9boAJYmdApg",
+  "start": 0,
+  "player": "Pete Martin",
+  "title": "Filling behind a singer",
+  "instrument": "violin",
+  "skills": [
+   "space",
+   "melody"
+  ],
+  "why": "When to answer a vocal line and when to stay out of the way.",
+  "level": "short",
+  "channel": "Pete Martin"
+ },
+ {
+  "id": "mills-cry-to-laugh",
+  "video": "CtOoIGL8I_I",
+  "start": 0,
+  "player": "Blake Mills",
+  "title": "Cry to Laugh, solo",
+  "instrument": "guitar",
+  "skills": [
+   "space",
+   "melody"
+  ],
+  "why": "One guitar carrying a whole song; listen to touch and dynamics.",
+  "level": "solo",
+  "channel": "Fretboard Journal"
+ },
+ {
+  "id": "mills-unworthy",
+  "video": "YpPDFofXqsM",
+  "start": 0,
+  "player": "Blake Mills",
+  "title": "If I'm Unworthy",
+  "instrument": "guitar",
+  "skills": [
+   "bends",
+   "space"
+  ],
+  "why": "Slow, vocal playing where tone does most of the work.",
+  "level": "solo",
+  "channel": "Fender"
+ },
+ {
+  "id": "mills-weisman",
+  "video": "FB4j4dqa_JU",
+  "start": 0,
+  "player": "Blake Mills and Chris Weisman",
+  "title": "Three songs from Jelly Road",
+  "instrument": "guitar",
+  "skills": [
+   "space",
+   "changes"
+  ],
+  "why": "Mills plays a fretless baritone here, so listen for slides between the notes.",
+  "level": "solo",
+  "channel": "Fretboard Journal"
+ },
+ {
+  "id": "lage-study",
+  "video": "rhUMUeyrlNY",
+  "start": 0,
+  "player": "Julian Lage",
+  "title": "Study for Electric Guitar",
+  "instrument": "guitar",
+  "skills": [
+   "arpeggio",
+   "leaps",
+   "changes"
+  ],
+  "why": "A solo Telecaster piece that never falls back on box patterns; worth learning whole.",
+  "level": "solo",
+  "channel": "Julian Lage"
+ },
+ {
+  "id": "lage-improvising",
+  "video": "RZF72R3IwJ8",
+  "start": 0,
+  "player": "Julian Lage",
+  "title": "On improvising with a Telecaster",
+  "instrument": "guitar",
+  "skills": [
+   "melody",
+   "changes"
+  ],
+  "why": "Hear how he thinks as well as what he plays.",
+  "level": "long",
+  "channel": "Guitar Center"
+ },
+ {
+  "id": "frisell-shenandoah",
+  "video": "6cORcUqbLAU",
+  "start": 0,
+  "player": "Bill Frisell",
+  "title": "Shenandoah, solo",
+  "instrument": "guitar",
+  "skills": [
+   "melody",
+   "sixths",
+   "space"
+  ],
+  "why": "A plain folk tune made his own with open strings and voicings.",
+  "level": "solo",
+  "channel": "Fretboard Journal"
+ },
+ {
+  "id": "frisell-st-louis-blues",
+  "video": "wAHWE-w4vXU",
+  "start": 0,
+  "player": "Bill Frisell",
+  "title": "St. Louis Blues, solo",
+  "instrument": "guitar",
+  "skills": [
+   "changes",
+   "space"
+  ],
+  "why": "The most famous blues there is, without the usual blues licks.",
+  "level": "solo",
+  "channel": "Fretboard Journal"
+ },
+ {
+  "id": "williams-tiny-desk",
+  "video": "E6-z-Gqd30Q",
+  "start": 0,
+  "player": "Yasmin Williams",
+  "title": "Tiny Desk Concert",
+  "instrument": "guitar",
+  "skills": [
+   "arpeggio",
+   "melody"
+  ],
+  "why": "Tapping and lap playing used for melody rather than show.",
+  "level": "solo",
+  "channel": "NPR Music"
+ },
+ {
+  "id": "smith-chromatic-blues",
+  "video": "UZzxNfuYpik",
+  "start": 0,
+  "player": "Josh Smith",
+  "title": "Chromatic approaches in blues soloing",
+  "instrument": "guitar",
+  "skills": [
+   "chromatic",
+   "changes"
+  ],
+  "why": "A direct way out of the blues box: approach the chord notes from a half step away.",
+  "level": "short",
+  "channel": "Guitar World"
+ },
+ {
+  "id": "posen-behind-slide",
+  "video": "Q6afmfswi5A",
+  "start": 0,
+  "player": "Ariel Posen",
+  "title": "Playing behind the slide",
+  "instrument": "guitar",
+  "skills": [
+   "bends",
+   "melody"
+  ],
+  "why": "Fretting behind the slide gives you chords and steel-like moves on guitar.",
+  "level": "short",
+  "channel": "Reverb"
+ },
+ {
+  "id": "tuttle-right-hand",
+  "video": "wL5V8sYeMfQ",
+  "start": 0,
+  "player": "Molly Tuttle",
+  "title": "Right-hand techniques",
+  "instrument": "guitar",
+  "skills": [
+   "speed",
+   "arpeggio"
+  ],
+  "why": "Clean right-hand control from one of the best flatpickers.",
+  "level": "short",
+  "channel": "Acoustic Guitar Magazine"
+ },
+ {
+  "id": "sutton-texas-gales",
+  "video": "UG9Az8fOkeg",
+  "start": 0,
+  "player": "Bryan Sutton",
+  "title": "Texas Gales",
+  "instrument": "guitar",
+  "skills": [
+   "speed",
+   "position"
+  ],
+  "why": "Fast and smooth; aim for the evenness before the tempo.",
+  "level": "solo",
+  "channel": "flatpickingGuitar"
+ },
+ {
+  "id": "leisz-studio-session",
+  "video": "Bk4mtNFJL50",
+  "start": 0,
+  "player": "Greg Leisz",
+  "title": "Pedal steel studio session",
+  "instrument": "steel",
+  "skills": [
+   "space",
+   "sixths"
+  ],
+  "why": "A serene steel sound, recorded in a studio.",
+  "level": "solo",
+  "channel": "Studio City Sound"
+ },
+ {
+  "id": "schneider-grimeys",
+  "video": "C9XRdM3CYtM",
+  "start": 0,
+  "player": "Luke Schneider",
+  "title": "Pedal steel, live in a record shop",
+  "instrument": "steel",
+  "skills": [
+   "space"
+  ],
+  "why": "Pedal steel as slow, ambient weather.",
+  "level": "solo",
+  "channel": "OfficialTMR"
+ },
+ {
+  "id": "alcorn-wels",
+  "video": "lW4BRxS5YGM",
+  "start": 0,
+  "player": "Susan Alcorn",
+  "title": "Solo pedal steel, live in Wels",
+  "instrument": "steel",
+  "skills": [
+   "space",
+   "leaps"
+  ],
+  "why": "Pedal steel taken far outside country music.",
+  "level": "solo",
+  "channel": "Jazz Explorer"
+ }
+]

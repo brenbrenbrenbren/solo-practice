@@ -1,0 +1,53 @@
+{
+ "id": "long-bend-down",
+ "title": "Long bend, quick fall",
+ "player": "GuitarJam dataset guitarist (Julian-br), improvised on a Fender Stratocaster",
+ "source": "https://huggingface.co/datasets/Julian-br/GuitarJam",
+ "clip": "train/349.wav",
+ "clip_start_seconds": 0.555,
+ "licence": "CC0 1.0",
+ "tempo": 76.9,
+ "beats_per_bar": 4,
+ "bars": 2,
+ "key": "Am",
+ "bar_starts": [
+  0.0,
+  3.121
+ ],
+ "length_seconds": 6.2419,
+ "chords": [
+  "Am:4",
+  "Am:4"
+ ],
+ "chords_note": "The recording is guitar alone. One home chord is my suggestion, not what was played.",
+ "notes_format": "[start s, length s, string 0=low E..5=high e, fret, bend semitones, technique]",
+ "tab_status": "DRAFT, worked out from the audio by software. Pitches fit the recording in 99% of sounding frames; strings and frets are a sensible choice, not what the player was seen doing. Bend sizes under a half step are marked as curls. Bar lines are inferred from a very steady tempo, not annotated.",
+ "teaches": "Hold a whole-step bend in tune for two beats, then run down cleanly on one hand position.",
+ "sound": "Direct recording through a neural capture of a Magnatone Super 59 tube amp and a measured Vox cabinet, same settings for every lick",
+ "skill": "bends",
+ "by": "Improvised on a Stratocaster",
+ "credit": "GuitarJam by Julian-br: one guitarist improvising on a Fender Stratocaster (CC0), played back through a captured tube amp.",
+ "notes": [
+  [0.263, 0.134, 4, 5, 0, ""],
+  [0.437, 0.128, 0, 5, 0, ""],
+  [0.623, 0.139, 4, 5, 0, "hammer-on"],
+  [0.762, 0.064, 4, 8, 0, ""],
+  [0.826, 1.382, 4, 8, 2, ""],
+  [2.312, 0.226, 4, 9, 1, ""],
+  [2.568, 0.192, 4, 8, 0, ""],
+  [2.8, 0.139, 3, 9, 0, ""],
+  [2.98, 0.163, 3, 12, 0, ""],
+  [3.183, 0.145, 2, 12, 0, ""],
+  [3.369, 0.139, 2, 14, 0, ""],
+  [3.508, 0.192, 2, 13, 0, "quarter-tone curl"],
+  [3.758, 0.128, 2, 12, 0, ""],
+  [3.897, 0.058, 2, 10, 0, "pull-off"],
+  [3.955, 0.342, 2, 10, 1, ""],
+  [4.315, 0.174, 2, 7, 0, "pull-off"],
+  [4.536, 0.11, 2, 5, 0, ""],
+  [4.646, 0.07, 2, 7, 0, ""],
+  [4.716, 0.412, 2, 7, 0, ""],
+  [5.128, 0.331, 2, 7, 0, ""],
+  [5.464, 0.284, 2, 10, 1, ""]
+ ]
+}

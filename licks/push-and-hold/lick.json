@@ -1,0 +1,52 @@
+{
+ "id": "push-and-hold",
+ "title": "Push and hold",
+ "player": "GuitarJam dataset guitarist (Julian-br), improvised on a Fender Stratocaster",
+ "source": "https://huggingface.co/datasets/Julian-br/GuitarJam",
+ "clip": "train/060.wav",
+ "clip_start_seconds": -0.121,
+ "licence": "CC0 1.0",
+ "tempo": 92.0,
+ "beats_per_bar": 4,
+ "bars": 2,
+ "key": "F#m",
+ "bar_starts": [
+  0.0,
+  2.609
+ ],
+ "length_seconds": 5.2174,
+ "chords": [
+  "F#m:4",
+  "F#m:4"
+ ],
+ "chords_note": "The recording is guitar alone. One home chord is my suggestion, not what was played.",
+ "notes_format": "[start s, length s, string 0=low E..5=high e, fret, bend semitones, technique]",
+ "tab_status": "DRAFT, worked out from the audio by software. Pitches fit the recording in 97% of sounding frames; strings and frets are a sensible choice, not what the player was seen doing. Bend sizes under a half step are marked as curls. Bar lines are inferred from a very steady tempo, not annotated.",
+ "teaches": "Climb with bends in tune, then hold the last note still and let it sing.",
+ "sound": "Direct recording through a neural capture of a Magnatone Super 59 tube amp and a measured Vox cabinet, same settings for every lick",
+ "skill": "bends",
+ "by": "Improvised on a Stratocaster",
+ "credit": "GuitarJam by Julian-br: one guitarist improvising on a Fender Stratocaster (CC0), played back through a captured tube amp.",
+ "notes": [
+  [0.121, 0.046, 4, 10, 0, ""],
+  [0.214, 0.122, 3, 11, 0, ""],
+  [0.376, 0.122, 4, 10, 0, ""],
+  [0.539, 0.122, 4, 12, 0, ""],
+  [0.661, 0.157, 4, 13, 0, ""],
+  [0.823, 0.192, 4, 12, 0, ""],
+  [1.026, 0.174, 4, 10, 0, "pull-off"],
+  [1.206, 0.134, 4, 7, 0, "pull-off"],
+  [1.34, 0.104, 4, 10, 0, ""],
+  [1.462, 0.046, 4, 12, 0, "hammer-on"],
+  [1.508, 0.232, 4, 12, 2, ""],
+  [1.833, 0.284, 4, 13, 1, ""],
+  [2.135, 0.911, 4, 12, 0, "vibrato"],
+  [3.099, 0.081, 3, 11, 0, ""],
+  [3.18, 0.093, 3, 11, 0, ""],
+  [3.476, 0.221, 4, 10, 0, ""],
+  [3.818, 0.18, 4, 10, 1, ""],
+  [4.126, 0.145, 3, 11, 0, ""],
+  [4.295, 0.075, 3, 9, 0, "slide"],
+  [4.474, 0.488, 3, 11, 0, ""]
+ ]
+}

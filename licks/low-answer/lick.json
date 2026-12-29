@@ -1,0 +1,51 @@
+{
+ "id": "low-answer",
+ "title": "Low answer",
+ "player": "GuitarJam dataset guitarist (Julian-br), improvised on a Fender Stratocaster",
+ "source": "https://huggingface.co/datasets/Julian-br/GuitarJam",
+ "clip": "train/140.wav",
+ "clip_start_seconds": -0.193,
+ "licence": "CC0 1.0",
+ "tempo": 76.95,
+ "beats_per_bar": 4,
+ "bars": 2,
+ "key": "Am",
+ "bar_starts": [
+  0.0,
+  3.119
+ ],
+ "length_seconds": 6.2378,
+ "chords": [
+  "Am:4",
+  "Am:4"
+ ],
+ "chords_note": "The recording is guitar alone. One home chord is my suggestion, not what was played.",
+ "notes_format": "[start s, length s, string 0=low E..5=high e, fret, bend semitones, technique]",
+ "tab_status": "DRAFT, worked out from the audio by software. Pitches fit the recording in 98% of sounding frames; strings and frets are a sensible choice, not what the player was seen doing. Bend sizes under a half step are marked as curls. Bar lines are inferred from a very steady tempo, not annotated.",
+ "teaches": "Squeeze the minor third a little sharp, somewhere between minor and major, and leave space after it.",
+ "sound": "Direct recording through a neural capture of a Magnatone Super 59 tube amp and a measured Vox cabinet, same settings for every lick",
+ "skill": "space",
+ "by": "Improvised on a Stratocaster",
+ "credit": "GuitarJam by Julian-br: one guitarist improvising on a Fender Stratocaster (CC0), played back through a captured tube amp.",
+ "notes": [
+  [0.251, 0.116, 2, 5, 0, ""],
+  [0.559, 0.163, 1, 7, 0, ""],
+  [0.756, 0.157, 2, 5, 0, ""],
+  [0.913, 0.186, 2, 7, 0, ""],
+  [1.139, 0.331, 3, 5, 2, ""],
+  [1.546, 0.337, 2, 10, 1, ""],
+  [1.906, 0.221, 2, 7, 0, "pull-off"],
+  [2.144, 0.104, 2, 5, 0, "pull-off"],
+  [2.254, 0.064, 2, 7, 0, ""],
+  [2.318, 0.708, 2, 7, 0, "vibrato"],
+  [3.072, 0.163, 2, 10, 0, "quarter-tone curl"],
+  [3.815, 0.192, 2, 7, 0, ""],
+  [4.088, 0.116, 2, 10, 0, ""],
+  [4.262, 0.174, 2, 13, 1, ""],
+  [4.64, 0.157, 2, 12, 0, ""],
+  [4.849, 0.11, 2, 10, 0, ""],
+  [4.959, 0.25, 2, 12, 0, ""],
+  [5.226, 0.128, 2, 10, 0, "pull-off"],
+  [5.412, 0.826, 2, 7, 0, ""]
+ ]
+}
